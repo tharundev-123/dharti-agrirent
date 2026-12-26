@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dharti Agri Rentals — Owner Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Dharti Agri Rentals</h1>
+      <p class="subtitle">Owner Dashboard &bull; Indore Region (No GST)</p>
+    </div>
+    <div class="period-buttons" role="group" aria-label="Time period">
+      <button data-period="today">Today</button>
+      <button data-period="week">This Week</button>
+      <button data-period="season" class="active">Season</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <p id="dateRange" class="date-range">Loading data...</p>
+
+    <section class="cards">
+      <div class="card">
+        <span class="label">Total Income</span>
+        <strong id="totalIncome">Rs 0</strong>
+      </div>
+      <div class="card">
+        <span class="label">Diesel Cost</span>
+        <strong id="totalDiesel">Rs 0</strong>
+      </div>
+      <div class="card">
+        <span class="label">Net Profit</span>
+        <strong id="netProfit">Rs 0</strong>
+      </div>
+      <div class="card">
+        <span class="label">Total Dues</span>
+        <strong id="totalDues">Rs 0</strong>
+      </div>
+      <div class="card">
+        <span class="label">Busy / Idle / Maint.</span>
+        <strong id="fleetCounts">0 / 0 / 0</strong>
+      </div>
+    </section>
+
+    <section class="grid-two">
+      <div class="panel">
+        <h2>Dues by Village</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Village</th>
+              <th class="num">Billed</th>
+              <th class="num">Paid</th>
+              <th class="num">Dues</th>
+            </tr>
+          </thead>
+          <tbody id="villageTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Fleet Status (Busy vs Idle)</h2>
+        <div class="status-group">
+          <h3>Busy (<span id="busyCount">0</span>)</h3>
+          <ul id="busyList"></ul>
+        </div>
+        <div class="status-group">
+          <h3>Idle (<span id="idleCount">0</span>)</h3>
+          <ul id="idleList"></ul>
+        </div>
+        <div class="status-group">
+          <h3>Maintenance (<span id="maintCount">0</span>)</h3>
+          <ul id="maintList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Income &amp; Running Cost (Diesel) per Machine</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Machine</th>
+            <th>Type</th>
+            <th>Rate</th>
+            <th>Status</th>
+            <th class="num">Income</th>
+            <th class="num">Diesel Cost</th>
+            <th class="num">Profit</th>
+          </tr>
+        </thead>
+        <tbody id="machineTableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>
