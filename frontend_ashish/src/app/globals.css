@@ -1,0 +1,391 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #0F3B26;
+  --color-primary-container: #E4F5E9;
+  --color-on-primary-container: #0B2E1E;
+  --color-secondary: #006C49;
+  --color-secondary-container: #C0EDD4;
+  --color-emerald: #10B981;
+  --color-leaf: #3BA000;
+  --color-teal: #14B8A6;
+  --color-lime: #B7F34A;
+  --color-sunrise: #F59E0B;
+  --color-navy: #101C2C;
+  --color-canvas: #F4F7F3;
+  --color-surface: #FFFFFF;
+  --color-mint: #E4F5E9;
+  --color-mint-high: #D4E7DB;
+  --color-variant: #DDE4DE;
+  --color-muted: #4A5550;
+  --color-outline: #717973;
+  --color-border: #D2DDD5;
+  --color-amber: #F59E0B;
+  --color-sky: #38BDF8;
+  --color-lavender: #A78BFA;
+  --color-danger: #BA1A1A;
+  --color-danger-bg: #FFDAD6;
+  --font-display: "Sora", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-hindi: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: #F4F7F3;
+  color: #101C2C;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  min-height: 100%;
+}
+
+/* Unified, subtle modern AgriTech canvas echoing logo leaf-green + sunrise-amber */
+.dharti-app-bg {
+  background-color: #F4F7F3;
+  background-image:
+    radial-gradient(ellipse 68% 46% at 88% 0%, rgba(16, 185, 129, 0.11) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 40% at 8% 4%, rgba(245, 158, 11, 0.08) 0%, transparent 58%),
+    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(20, 184, 166, 0.06) 0%, transparent 60%);
+  background-attachment: fixed;
+}
+
+.dharti-sidebar-bg {
+  background: linear-gradient(180deg, #0D3522 0%, #103D27 52%, #0A2A1B 100%);
+}
+
+.font-display {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
+}
+
+.font-hindi {
+  font-family: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.dharti-card {
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(205, 219, 209, 0.85);
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(16, 28, 44, 0.03),
+    0 12px 30px -16px rgba(15, 59, 38, 0.1);
+}
+
+.dharti-card-hover {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms ease-out;
+}
+
+.dharti-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 4px rgba(16, 28, 44, 0.04),
+    0 18px 40px -16px rgba(15, 59, 38, 0.16);
+  border-color: #A7C7B4;
+}
+
+.dharti-glass {
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(205, 219, 209, 0.78);
+}
+
+.dharti-studio-bg {
+  background: radial-gradient(circle at 50% 35%, #F2F8F5 0%, #DCEAE4 100%);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EEF4EF;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #BCCBC0;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8FA797;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .dharti-app-bg {
+    background: #FFFFFF !important;
+  }
+}
+
+/* ---------- Landing Page Premium Motion & Stylish Buttons ---------- */
+@keyframes dharti-float {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes dharti-marquee {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes dharti-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float {
+  animation: dharti-float 5.5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: dharti-float 6.2s ease-in-out 1.4s infinite;
+}
+
+.animate-fade-up {
+  animation: dharti-fade-up 550ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.dharti-marquee-mask {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.dharti-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: dharti-marquee 32s linear infinite;
+}
+
+.dharti-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.gradient-text-dharti {
+  background: linear-gradient(120deg, #0B3A24 0%, #007A4D 48%, #3BA000 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dot-grid-bg {
+  background-image: radial-gradient(rgba(15, 59, 38, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Primary Shimmer Button */
+.btn-dharti-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0F3B26 0%, #0C5A3B 55%, #0F3B26 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px -10px rgba(15, 59, 38, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms ease-out;
+}
+
+.btn-dharti-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(183, 243, 74, 0.28), transparent);
+  transition: transform 650ms cubic-bezier(0.2, 0, 0, 1);
+  pointer-events: none;
+}
+
+.btn-dharti-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -12px rgba(15, 59, 38, 0.72), 0 0 0 1px rgba(183, 243, 74, 0.35);
+}
+
+.btn-dharti-primary:hover::after {
+  transform: translateX(120%) skewX(-18deg);
+}
+
+.btn-dharti-primary:active {
+  transform: translateY(0px);
+}
+
+/* Lime Accent Button (great on dark surfaces) */
+.btn-dharti-lime {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #C7F965 0%, #A9E838 100%);
+  color: #0A2A1B;
+  box-shadow: 0 10px 28px -10px rgba(183, 243, 74, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms ease-out;
+}
+
+.btn-dharti-lime:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px -10px rgba(183, 243, 74, 0.8);
+}
+
+/* Frosted Glass Secondary Button */
+.btn-dharti-glass {
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid #C5D4C9;
+  color: #0F3B26;
+  box-shadow: 0 4px 14px -8px rgba(15, 59, 38, 0.18);
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease-out, border-color 180ms ease-out;
+}
+
+.btn-dharti-glass:hover {
+  transform: translateY(-2px);
+  background: #FFFFFF;
+  border-color: #10B981;
+}
+
+/* Soft Mint Action Button */
+.btn-dharti-soft {
+  background: linear-gradient(135deg, #E4F5E9 0%, #D5EEDF 100%);
+  border: 1px solid #B3DCC1;
+  color: #0D3727;
+  box-shadow: 0 4px 12px -8px rgba(15, 59, 38, 0.25);
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, background 160ms ease-out;
+}
+
+.btn-dharti-soft:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #D5EEDF 0%, #C2E5CF 100%);
+  box-shadow: 0 8px 18px -10px rgba(15, 59, 38, 0.35);
+}
+
+/* Danger Shimmer Button */
+.btn-dharti-danger {
+  background: linear-gradient(135deg, #BA1A1A 0%, #991B1B 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px -10px rgba(186, 26, 26, 0.55);
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.btn-dharti-danger:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -10px rgba(186, 26, 26, 0.7);
+}
+
+/* Executive Post-Login Card Shine & Page Enter */
+.page-enter {
+  animation: dharti-fade-up 360ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.kpi-card-pro {
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card-pro::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #10B981, #14B8A6, #B7F34A);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.kpi-card-pro:hover::before {
+  opacity: 1;
+}
+
+/* Sleek Table Row Hover */
+table tbody tr {
+  transition: background-color 140ms ease-out;
+}
+
+/* Active Sidebar Left Glow Indicator */
+.nav-item-active {
+  position: relative;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.28) 0%, rgba(0, 108, 73, 0.9) 100%);
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.nav-item-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 999px;
+  background: #B7F34A;
+  box-shadow: 0 0 10px rgba(183, 243, 74, 0.75);
+}
+
+/* Stylish Automatic Focus Ring */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #10B981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .animate-float,
+  .animate-float-delayed,
+  .animate-fade-up,
+  .page-enter,
+  .dharti-marquee-track {
+    animation: none !important;
+  }
+}
