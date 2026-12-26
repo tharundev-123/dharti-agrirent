@@ -31,9 +31,11 @@ import { StatusBadge } from "@/components/Badge";
 import { formatINR, tr } from "@/lib/i18n";
 import {
   api,
+  ApiAuthUser,
   ApiBooking,
   ApiDashboardResponse,
   ApiError,
+  ApiOperator,
   formatBookingStatusLabel,
   formatDateTimeShort,
   formatMachineStatusLabel,
@@ -42,13 +44,17 @@ import {
 type Period = "today" | "week" | "season";
 
 export default function DashboardPage() {
-  const { state } = useDharti();
+  const { state, authUser, notify } = useDharti();
   const lang = state.language;
 
   const [period, setPeriod] = useState<Period>("season");
   const [data, setData] = useState<ApiDashboardResponse | null>(null);
   const [bookings, setBookings] = useState<ApiBooking[]>([]);
   const [farmerCount, setFarmerCount] = useState<number>(0);
+  const [users, setUsers] = useState<ApiAuthUser[]>([]);
+  const [operators, setOperators] = useState<ApiOperator[]>([]);
+  const [selectedOpMap, setSelectedOpMap] = useState<Record<number, string>>({});
+  const [approvalBusyId, setApprovalBusyId] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,14 +62,18 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [dashRes, bookingsRes, farmersRes] = await Promise.all([
+      const [dashRes, bookingsRes, farmersRes, usersRes, opsRes] = await Promise.all([
         api.getDashboard(selectedPeriod),
         api.getBookings(),
         api.getFarmers(),
+        api.listUsers(),
+        api.getOperators(),
       ]);
       setData(dashRes);
       setBookings(bookingsRes.bookings);
       setFarmerCount(farmersRes.farmers.length);
+      setUsers(usersRes.users);
+      setOperators(opsRes.operators);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load dashboard.");
     } finally {
@@ -71,9 +81,39 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const handleApproveUser = async (u: ApiAuthUser) => {
+    setApprovalBusyId(u.id);
+    try {
+      const opVal = selectedOpMap[u.id];
+      const opId = opVal ? Number(opVal) : null;
+      await api.approveUser(u.id, u.role === "operator" ? opId : null);
+      notify(tr(lang, `Approved ${u.name} (${u.role}).`, `${u.name} को मंज़ूरी मिल गई।`), "success");
+      await fetchAll(period);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to approve user.", "error");
+    } finally {
+      setApprovalBusyId(null);
+    }
+  };
+
+  const handleRejectUser = async (u: ApiAuthUser) => {
+    setApprovalBusyId(u.id);
+    try {
+      await api.rejectUser(u.id);
+      notify(tr(lang, `Rejected ${u.name} (${u.role}).`, `${u.name} का अनुरोध अस्वीकार किया गया।`), "info");
+      await fetchAll(period);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to reject user.", "error");
+    } finally {
+      setApprovalBusyId(null);
+    }
+  };
+
   useEffect(() => {
-    fetchAll(period);
-  }, [period, fetchAll]);
+    if (authUser?.role === "admin") {
+      fetchAll(period);
+    }
+  }, [period, fetchAll, authUser]);
 
   const summary = data?.summary;
   const chartData = (data?.machines || [])
@@ -123,6 +163,12 @@ export default function DashboardPage() {
               </button>
             ))}
           </div>
+          <a
+            href={`/api/dashboard/export?period=${period}`}
+            className="h-9 px-3 rounded-xl bg-white border border-[#C1C8C2] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F5F8F2]"
+          >
+            {tr(lang, "Export CSV", "CSV डाउनलोड")}
+          </a>
           <button
             type="button"
             onClick={() => fetchAll(period)}
@@ -666,6 +712,118 @@ export default function DashboardPage() {
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            {/* Admin Account Approvals */}
+            <div className="dharti-card p-4 sm:p-5 mt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 className="font-display font-semibold text-base text-[#101C2C]">
+                    {tr(lang, "Account Approvals", "खाता मंज़ूरी")}
+                  </h2>
+                  <p className="text-xs text-[#414844]">
+                    {tr(
+                      lang,
+                      "Approve or reject pending Operator and Admin signup requests. Link Operators to an operator record.",
+                      "लंबित ऑपरेटर और एडमिन अनुरोधों को मंज़ूर या अस्वीकार करें।"
+                    )}
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E]">
+                  {users.filter((u) => u.status === "pending").length} {tr(lang, "pending", "लंबित")}
+                </span>
+              </div>
+
+              {users.length === 0 ? (
+                <div className="text-xs text-[#414844] py-4">
+                  {tr(lang, "No user accounts yet.", "अभी कोई उपयोगकर्ता खाता नहीं है।")}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E4EBE5] text-left text-[#414844]">
+                        <th className="py-2 px-3">{tr(lang, "Name", "नाम")}</th>
+                        <th className="py-2 px-3">{tr(lang, "Phone", "फ़ोन")}</th>
+                        <th className="py-2 px-3">{tr(lang, "Role", "भूमिका")}</th>
+                        <th className="py-2 px-3">{tr(lang, "Status", "स्थिति")}</th>
+                        <th className="py-2 px-3">{tr(lang, "Operator Link", "ऑपरेटर लिंक")}</th>
+                        <th className="py-2 px-3 text-right">{tr(lang, "Action", "कार्रवाई")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EEF2EF]">
+                      {users.map((u) => (
+                        <tr key={u.id} className="hover:bg-[#F9FBF9]">
+                          <td className="py-2.5 px-3 font-semibold text-[#101C2C]">{u.name}</td>
+                          <td className="py-2.5 px-3 tabular-nums">{u.phone}</td>
+                          <td className="py-2.5 px-3 capitalize">{u.role}</td>
+                          <td className="py-2.5 px-3">
+                            <StatusBadge
+                              tone={
+                                u.status === "approved"
+                                  ? "emerald"
+                                  : u.status === "pending"
+                                  ? "amber"
+                                  : "danger"
+                              }
+                            >
+                              {u.status}
+                            </StatusBadge>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {u.role === "operator" && u.status === "pending" ? (
+                              <select
+                                value={selectedOpMap[u.id] || ""}
+                                onChange={(e) =>
+                                  setSelectedOpMap((prev) => ({ ...prev, [u.id]: e.target.value }))
+                                }
+                                className="h-8 px-2 rounded-lg border border-[#C1C8C2] bg-white text-xs"
+                              >
+                                <option value="">
+                                  {tr(lang, "Create new operator record", "नया ऑपरेटर बनाएं")}
+                                </option>
+                                {operators.map((op) => (
+                                  <option key={op.id} value={String(op.id)}>
+                                    #{op.id} {op.name}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : u.operator_id ? (
+                              `Operator #${u.operator_id}`
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            {u.status === "pending" ? (
+                              <div className="inline-flex gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={approvalBusyId === u.id}
+                                  onClick={() => handleApproveUser(u)}
+                                  className="px-2.5 py-1 rounded-lg bg-[#123B2A] text-white font-semibold hover:bg-[#0A2A1B] disabled:opacity-50"
+                                >
+                                  {tr(lang, "Approve", "मंज़ूर")}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={approvalBusyId === u.id}
+                                  onClick={() => handleRejectUser(u)}
+                                  className="px-2.5 py-1 rounded-lg bg-[#FFDAD6] text-[#93000A] font-semibold hover:bg-[#fcbcb6] disabled:opacity-50"
+                                >
+                                  {tr(lang, "Reject", "अस्वीकार")}
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[#717973]">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </>
         )

@@ -32,7 +32,7 @@ type PaymentOption = ApiPaymentMode | "pay_after_mandi";
 function BillingContent() {
   const searchParams = useSearchParams();
   const billParam = searchParams.get("bill");
-  const { state, notify } = useDharti();
+  const { state, authUser, notify } = useDharti();
   const lang = state.language;
 
   const [bills, setBills] = useState<ApiBillSummary[]>([]);
@@ -453,7 +453,8 @@ function BillingContent() {
             </div>
           </div>
 
-          {/* Collect Payment Panel */}
+          {/* Collect Payment Panel (admin only; backend also enforces 403) */}
+          {authUser?.role === "admin" ? (
           <div className="lg:col-span-4 dharti-card p-5 sm:p-6 space-y-4 no-print">
             <h3 className="font-display font-bold text-lg text-[#101C2C]">
               {tr(lang, "Collect Payment", "भुगतान दर्ज करें")}
@@ -566,6 +567,22 @@ function BillingContent() {
               </div>
             )}
           </div>
+          ) : (
+            <div className="lg:col-span-4 dharti-card p-5 sm:p-6 text-xs text-[#414844] space-y-2">
+              <h3 className="font-display font-bold text-base text-[#101C2C]">
+                {tr(lang, "Payment Status", "भुगतान स्थिति")}
+              </h3>
+              <p>
+                {detail.balance_due > 0
+                  ? tr(
+                      lang,
+                      `Balance due: ${formatINR(detail.balance_due)}. Payments are recorded by the Dharti owner (Admin).`,
+                      `बकाया राशि: ${formatINR(detail.balance_due)}। भुगतान धरती एडमिन द्वारा दर्ज किया जाता है।`
+                    )
+                  : tr(lang, "This bill is paid in full.", "यह बिल पूरी तरह चुकता है।")}
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div className="dharti-card p-10 text-center text-sm text-[#414844]">

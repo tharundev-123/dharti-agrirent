@@ -1,240 +1,324 @@
 "use client";
 
-import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Plus, Wrench, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Wrench } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useDharti } from "@/components/DhartiProvider";
 import { StatusBadge } from "@/components/Badge";
-import { formatINR, st, tr } from "@/lib/i18n";
+import { api, ApiError } from "@/lib/api";
+import { formatINR, tr } from "@/lib/i18n";
 
 export default function MaintenancePage() {
-  const { state, logMaintenance, completeMaintenance, reorderSparePart } = useDharti();
+  const { state, authUser, notify } = useDharti();
   const lang = state.language;
-  const [modalOpen, setModalOpen] = useState(false);
-  const [eqId, setEqId] = useState(state.equipment[14]?.id || state.equipment[0]?.id || "");
-  const [type, setType] = useState<"Breakdown" | "Preventive Service">("Breakdown");
-  const [issue, setIssue] = useState("Snapped main drive belt mid-field");
-  const [cost, setCost] = useState("4200");
 
-  const handleCreate = (e: React.FormEvent) => {
+  const [tickets, setTickets] = useState<
+    Array<{
+      id: number;
+      machine_id: number;
+      machine_name: string;
+      machine_type: string;
+      service_date: string;
+      description: string;
+      cost: number;
+      status: "open" | "done";
+    }>
+  >([]);
+  const [machines, setMachines] = useState<
+    Array<{
+      id: number;
+      name: string;
+      type: string;
+      status: string;
+      engine_hours: number;
+      service_due: boolean;
+      next_service_at: number;
+    }>
+  >([]);
+  const [parts, setParts] = useState<
+    Array<{
+      id: number;
+      name: string;
+      machine_type: string | null;
+      quantity: number;
+      min_stock: number;
+      unit_cost: number;
+    }>
+  >([]);
+  const [waitingAlert, setWaitingAlert] = useState<
+    Array<{ booking_id: number; farmer_name: string; phone: string; village: string; start_time: string }>
+  >([]);
+
+  const [machineId, setMachineId] = useState("");
+  const [description, setDescription] = useState("");
+  const [cost, setCost] = useState("");
+  const [partName, setPartName] = useState("");
+  const [partQty, setPartQty] = useState("2");
+  const [partCost, setPartCost] = useState("500");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.getMaintenance();
+      setTickets(res.tickets);
+      setMachines(res.machines);
+      setParts(res.spare_parts);
+      setMachineId((prev) => prev || (res.machines[0] ? String(res.machines[0].id) : ""));
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to load maintenance.", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    if (authUser?.role === "admin") loadAll();
+  }, [authUser, loadAll]);
+
+  const handleLogTicket = async (e: React.FormEvent) => {
     e.preventDefault();
-    const eq = state.equipment.find((x) => x.id === eqId);
-    if (!eq) return;
-    logMaintenance({
-      equipmentId: eq.id,
-      equipmentCode: eq.code,
-      equipmentName: eq.name,
-      type,
-      issue,
-      mechanicName: "Vikram Sharma",
-      estimatedCost: Number(cost) || 3500,
-      status: "Open",
-    });
-    setModalOpen(false);
+    if (!machineId || !description.trim()) return;
+    setSaving(true);
+    try {
+      const res = await api.createMaintenance({
+        machine_id: Number(machineId),
+        description: description.trim(),
+        cost: Number(cost) || 0,
+      });
+      setWaitingAlert(res.waiting_farmers);
+      setDescription("");
+      setCost("");
+      notify(
+        tr(
+          lang,
+          `Ticket logged! ${res.waiting_farmers.length} waiting farmer(s) affected.`,
+          `टिकट दर्ज! ${res.waiting_farmers.length} किसान प्रतीक्षा में।`
+        ),
+        res.waiting_farmers.length > 0 ? "warning" : "success"
+      );
+      await loadAll();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to create ticket.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddPart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!partName.trim()) return;
+    setSaving(true);
+    try {
+      await api.addSparePart({
+        name: partName.trim(),
+        quantity: Number(partQty) || 0,
+        min_stock: 2,
+        unit_cost: Number(partCost) || 0,
+      });
+      setPartName("");
+      notify(tr(lang, "Spare part added!", "स्पेयर पार्ट जोड़ा गया!"), "success");
+      await loadAll();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to add part.", "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <AppShell
-      title={tr(lang, "Maintenance & Breakdown Tracking", "रखरखाव व खराबी ट्रैकिंग")}
+      title={tr(lang, "Maintenance & Spare Parts", "रखरखाव व स्पेयर पार्ट्स")}
       subtitle={tr(
         lang,
-        "Engine-hour service triggers • Instant mechanic alerts • Pre-season spare parts inventory",
-        "इंजन घंटे सर्विस अलर्ट • मैकेनिक को तुरंत सूचना • सीज़न पूर्व स्पेयर पार्ट्स स्टॉक"
+        "Breakdown alerts, waiting farmers, engine hours service tracker & spares (SQLite)",
+        "ब्रेकडाउन अलर्ट, प्रतीक्षारत किसान, इंजन घंटे व स्पेयर पार्ट्स"
       )}
       actions={
         <button
-          onClick={() => setModalOpen(true)}
-          className="h-9 px-4 rounded-xl btn-dharti-danger text-xs font-semibold inline-flex items-center gap-1.5"
+          type="button"
+          onClick={loadAll}
+          className="h-9 px-3 rounded-xl bg-white border border-[#C1C8C2] text-xs font-semibold inline-flex items-center gap-1.5"
         >
-          <Plus className="w-4 h-4" />
-          {tr(lang, "Log Breakdown", "खराबी दर्ज करें")}
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
         </button>
       }
     >
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          {state.maintenanceTickets.map((t) => (
-            <div
-              key={t.id}
-              className={`dharti-card p-5 flex items-center justify-between gap-4 border-l-4 ${
-                t.status === "Completed"
-                  ? "border-l-[#10B981]"
-                  : t.type === "Breakdown"
-                  ? "border-l-[#BA1A1A]"
-                  : "border-l-[#F59E0B]"
-              }`}
-            >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge
-                    tone={
-                      t.status === "Completed"
-                        ? "emerald"
-                        : t.type === "Breakdown"
-                        ? "danger"
-                        : "amber"
-                    }
-                  >
-                    {t.status === "Completed"
-                      ? st(lang, "Completed")
-                      : t.type === "Breakdown"
-                      ? st(lang, "Breakdown")
-                      : tr(lang, "Preventive Service", "नियमित सर्विस")}
-                  </StatusBadge>
-                  {t.waitingFarmersNotified > 0 && (
-                    <StatusBadge tone="sky">
-                      {tr(
-                        lang,
-                        `${t.waitingFarmersNotified} waiting farmers notified in Hindi`,
-                        `${t.waitingFarmersNotified} प्रतीक्षारत किसानों को हिंदी सूचना भेजी`
-                      )}
-                    </StatusBadge>
-                  )}
-                </div>
-                <h3 className="font-display font-bold text-base text-[#101C2C]">
-                  {t.equipmentCode} {t.equipmentName}
-                </h3>
-                <p className="text-xs text-[#414844]">{t.issue}</p>
-                <div className="text-[11px] text-[#717973]">
-                  {tr(lang, "Mechanic:", "मैकेनिक:")} {t.mechanicName} • {tr(lang, "Est. Cost", "अनुमानित खर्च")} {formatINR(t.estimatedCost)} • {t.reportedAt}
-                </div>
-              </div>
-
-              <div className="flex flex-col items-end gap-2 shrink-0">
-                <div
-                  className={`w-11 h-11 rounded-full flex items-center justify-center ${
-                    t.status === "Completed"
-                      ? "bg-[#E4F5E9] text-[#10B981]"
-                      : t.type === "Breakdown"
-                      ? "bg-[#FFDAD6] text-[#BA1A1A]"
-                      : "bg-[#FEF3C7] text-[#F59E0B]"
-                  }`}
-                >
-                  {t.status === "Completed" ? (
-                    <CheckCircle2 className="w-6 h-6" />
-                  ) : t.type === "Breakdown" ? (
-                    <AlertTriangle className="w-6 h-6" />
-                  ) : (
-                    <Wrench className="w-5 h-5" />
-                  )}
-                </div>
-                {t.status !== "Completed" && (
-                  <button
-                    onClick={() => completeMaintenance(t.id)}
-                    className="px-3 py-1 rounded-lg bg-[#123B2A] text-white text-[11px] font-semibold"
-                  >
-                    {tr(lang, "Mark Fixed", "ठीक हो गया")}
-                  </button>
-                )}
-              </div>
+      {waitingAlert.length > 0 && (
+        <div className="mb-4 p-4 rounded-xl bg-[#FEF3C7] border border-[#F59E0B] text-xs text-[#78350F] space-y-1">
+          <div className="font-bold flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4" />
+            Waiting Farmers to Notify ({waitingAlert.length})
+          </div>
+          {waitingAlert.map((w) => (
+            <div key={w.booking_id}>
+              Booking #{w.booking_id} — <strong>{w.farmer_name}</strong> ({w.village}, {w.phone}) at {w.start_time}
             </div>
           ))}
         </div>
+      )}
 
-        <div className="lg:col-span-5 dharti-card p-5 space-y-4">
-          <div>
-            <h2 className="font-display font-bold text-base text-[#101C2C]">
-              {tr(lang, "Spare Parts Inventory", "स्पेयर पार्ट्स स्टॉक")}
-            </h2>
-            <p className="text-xs text-[#414844]">
-              {tr(lang, "Pre-season stock checks avoid mid-harvest downtime", "कटाई के बीच खराबी रोकने के लिए समय पर स्टॉक")}
-            </p>
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        <form onSubmit={handleLogTicket} className="lg:col-span-4 dharti-card p-5 space-y-3 text-xs">
+          <div className="flex items-center gap-2 font-display font-bold text-base text-[#101C2C]">
+            <Wrench className="w-4 h-4 text-[#006C49]" />
+            Log Breakdown / Service
           </div>
+          <label className="block space-y-1">
+            <span className="font-semibold">Machine</span>
+            <select
+              value={machineId}
+              onChange={(e) => setMachineId(e.target.value)}
+              className="w-full h-10 px-3 rounded-xl border border-[#C1C8C2] bg-white"
+            >
+              {machines.map((m) => (
+                <option key={m.id} value={String(m.id)}>
+                  {m.name} ({m.engine_hours} hrs)
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="font-semibold">Issue / Service Description</span>
+            <input
+              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Snapped drive belt"
+              className="w-full h-10 px-3 rounded-xl border border-[#C1C8C2] bg-white"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="font-semibold">Estimated Cost (Rs)</span>
+            <input
+              type="number"
+              min="0"
+              value={cost}
+              onChange={(e) => setCost(e.target.value)}
+              placeholder="2500"
+              className="w-full h-10 px-3 rounded-xl border border-[#C1C8C2] bg-white"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full h-10 rounded-xl btn-dharti-primary font-semibold inline-flex items-center justify-center gap-1.5"
+          >
+            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Log Ticket &amp; Check Waiting Farmers
+          </button>
+        </form>
 
-          <div className="divide-y divide-[#EEF2EF]">
-            {state.spareParts.map((part) => {
-              const low = part.stock <= part.minStock;
-              return (
-                <div key={part.id} className="py-3 flex items-center justify-between gap-3">
+        <div className="lg:col-span-8 dharti-card p-5 space-y-3">
+          <h2 className="font-display font-bold text-base text-[#101C2C]">
+            Service Tickets ({tickets.length})
+          </h2>
+          {tickets.length === 0 ? (
+            <p className="text-xs text-[#414844]">No maintenance tickets yet.</p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              {tickets.map((t) => (
+                <div
+                  key={t.id}
+                  className="p-3 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5] flex flex-wrap items-center justify-between gap-2"
+                >
                   <div>
-                    <div className="text-xs font-semibold text-[#101C2C]">{part.name}</div>
-                    <div className="text-[11px] text-[#717973]">
-                      {tr(lang, "Min:", "न्यूनतम:")} {part.minStock} {part.unit} • {formatINR(part.unitCost)}
+                    <div className="font-semibold text-[#101C2C]">
+                      #{t.id} {t.machine_name} — {t.description}
+                    </div>
+                    <div className="text-[#414844]">
+                      {t.service_date} • {formatINR(t.cost)}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs font-bold tabular-nums ${low ? "text-[#BA1A1A]" : "text-[#123B2A]"}`}>
-                      {part.stock} {part.unit} {low ? tr(lang, "(Reorder)", "(कम स्टॉक)") : ""}
-                    </span>
-                    <button
-                      onClick={() => reorderSparePart(part.id, 5)}
-                      className="px-2.5 py-1 rounded-lg bg-[#E4F5E9] hover:bg-[#C0EDD4] text-[#0D3727] text-[11px] font-semibold"
-                    >
-                      +5
-                    </button>
+                    <StatusBadge tone={t.status === "done" ? "emerald" : "danger"}>{t.status}</StatusBadge>
+                    {t.status === "open" ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.completeMaintenance(t.id);
+                          notify("Service marked done — machine is now idle!", "success");
+                          await loadAll();
+                        }}
+                        className="px-3 py-1 rounded-lg bg-[#123B2A] text-white font-semibold"
+                      >
+                        Mark Done
+                      </button>
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                    )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreate}
-            className="bg-white rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl border border-[#D8E2DB]"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-base">
-                {tr(lang, "Log Breakdown / Service Ticket", "खराबी / सर्विस टिकट दर्ज करें")}
-              </h3>
-              <button type="button" onClick={() => setModalOpen(false)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-[#414844]">{tr(lang, "Machine", "मशीन")}</label>
-              <select
-                value={eqId}
-                onChange={(e) => setEqId(e.target.value)}
-                className="w-full h-10 mt-1 px-3 rounded-xl border border-[#C1C8C2] text-sm bg-white"
-              >
-                {state.equipment.map((eq) => (
-                  <option key={eq.id} value={eq.id}>
-                    {eq.code} — {eq.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-[#414844]">{tr(lang, "Type", "प्रकार")}</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as "Breakdown" | "Preventive Service")}
-                className="w-full h-10 mt-1 px-3 rounded-xl border border-[#C1C8C2] text-sm bg-white"
-              >
-                <option value="Breakdown">{tr(lang, "Breakdown (Alerts waiting farmers)", "खराबी (प्रतीक्षारत किसानों को अलर्ट)")}</option>
-                <option value="Preventive Service">{tr(lang, "Preventive Service", "नियमित सर्विस")}</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-[#414844]">{tr(lang, "Issue Description", "समस्या का विवरण")}</label>
-              <input
-                value={issue}
-                onChange={(e) => setIssue(e.target.value)}
-                className="w-full h-10 mt-1 px-3 rounded-xl border border-[#C1C8C2] text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-[#414844]">{tr(lang, "Estimated Repair Cost (₹)", "अनुमानित मरम्मत खर्च (₹)")}</label>
-              <input
-                type="number"
-                value={cost}
-                onChange={(e) => setCost(e.target.value)}
-                className="w-full h-10 mt-1 px-3 rounded-xl border border-[#C1C8C2] text-sm tabular-nums"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full h-10 rounded-xl btn-dharti-danger text-xs font-semibold"
-            >
-              {tr(lang, "Alert Mechanic & Notify Waiting Farmers", "मैकेनिक व प्रतीक्षारत किसानों को अलर्ट भेजें")}
+      {/* Spare Parts Stock */}
+      <div className="dharti-card p-5 mt-5 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display font-bold text-base text-[#101C2C]">
+            Spare Parts Store ({parts.length})
+          </h2>
+          <form onSubmit={handleAddPart} className="flex flex-wrap gap-2 text-xs">
+            <input
+              required
+              value={partName}
+              onChange={(e) => setPartName(e.target.value)}
+              placeholder="Part name (e.g. Drive belt)"
+              className="h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+            />
+            <input
+              type="number"
+              min="0"
+              value={partQty}
+              onChange={(e) => setPartQty(e.target.value)}
+              className="w-16 h-9 px-2 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Qty"
+            />
+            <input
+              type="number"
+              min="0"
+              value={partCost}
+              onChange={(e) => setPartCost(e.target.value)}
+              className="w-24 h-9 px-2 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Cost"
+            />
+            <button type="submit" className="h-9 px-3 rounded-lg btn-dharti-primary font-semibold">
+              Add Part
             </button>
           </form>
         </div>
-      )}
+        {parts.length === 0 ? (
+          <p className="text-xs text-[#414844]">No spare parts added yet.</p>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {parts.map((p) => (
+              <div key={p.id} className="p-3 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5] flex justify-between items-center">
+                <div>
+                  <div className="font-semibold text-[#101C2C]">{p.name}</div>
+                  <div className="text-[#414844]">
+                    Stock: <strong>{p.quantity}</strong> • {formatINR(p.unit_cost)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.restockSparePart(p.id, 1);
+                    await loadAll();
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-[#C1C8C2] font-semibold"
+                >
+                  +1
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </AppShell>
   );
 }
