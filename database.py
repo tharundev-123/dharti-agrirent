@@ -137,7 +137,80 @@ def init_db():
                 CHECK (status IN ('open', 'done')),
             FOREIGN KEY (machine_id) REFERENCES machines(id)
         );
+
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            phone TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            role TEXT NOT NULL
+                CHECK (role IN ('admin', 'operator', 'farmer')),
+            status TEXT NOT NULL DEFAULT 'approved'
+                CHECK (status IN ('pending', 'approved', 'rejected')),
+            farmer_id INTEGER,
+            operator_id INTEGER,
+            display_name TEXT,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (farmer_id) REFERENCES farmers(id),
+            FOREIGN KEY (operator_id) REFERENCES operators(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS spare_parts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            machine_type TEXT,
+            quantity INTEGER NOT NULL DEFAULT 0,
+            min_stock INTEGER NOT NULL DEFAULT 2,
+            unit_cost REAL NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS subsidy_claims (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            machine_id INTEGER,
+            scheme TEXT NOT NULL,
+            eligible_amount REAL NOT NULL,
+            disbursed_amount REAL NOT NULL DEFAULT 0,
+            stage TEXT NOT NULL DEFAULT 'Applied'
+                CHECK (stage IN ('Applied', 'Verified', 'Disbursed')),
+            bank_ref TEXT,
+            notes TEXT,
+            FOREIGN KEY (machine_id) REFERENCES machines(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS tractor_emis (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            machine_id INTEGER NOT NULL,
+            lender TEXT NOT NULL,
+            monthly_amount REAL NOT NULL,
+            due_day INTEGER NOT NULL DEFAULT 5,
+            total_months INTEGER NOT NULL DEFAULT 60,
+            paid_months INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active'
+                CHECK (status IN ('active', 'closed')),
+            FOREIGN KEY (machine_id) REFERENCES machines(id)
+        );
         """
     )
+
+    # Safe migrations for existing databases (never deletes data)
+    def _ensure_column(table, col, col_def):
+        cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if col not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
+
+    _ensure_column("users", "status", "TEXT NOT NULL DEFAULT 'approved'")
+    _ensure_column("users", "display_name", "TEXT")
+    _ensure_column("bookings", "queue_token", "INTEGER")
+    _ensure_column("bookings", "priority_note", "TEXT")
+    _ensure_column("bookings", "group_name", "TEXT")
+    _ensure_column("bookings", "custom_rate", "REAL")
+    _ensure_column("job_logs", "farmer_confirmed", "INTEGER NOT NULL DEFAULT 0")
+    _ensure_column("tool_checkouts", "due_date", "TEXT")
+    _ensure_column("tool_checkouts", "deposit", "REAL NOT NULL DEFAULT 1000")
+    _ensure_column("tool_checkouts", "condition_out", "TEXT")
+    _ensure_column("tool_checkouts", "condition_in", "TEXT")
+    _ensure_column("tool_checkouts", "damage_charge", "REAL NOT NULL DEFAULT 0")
+    _ensure_column("tool_checkouts", "late_fee", "REAL NOT NULL DEFAULT 0")
+    _ensure_column("tool_checkouts", "refund_amount", "REAL")
+
     conn.commit()
     conn.close()
