@@ -2,12 +2,18 @@ from datetime import date, timedelta
 from flask import Flask, jsonify, render_template, request
 
 from database import get_db, init_db
+from routes.bills import bills_bp
 from routes.bookings import bookings_bp
+from routes.farmers import farmers_bp
+from routes.jobs import jobs_bp
 
 app = Flask(__name__)
 
-# Register teammate's bookings blueprint
+# Register route blueprints
+app.register_blueprint(farmers_bp)
 app.register_blueprint(bookings_bp)
+app.register_blueprint(jobs_bp)
+app.register_blueprint(bills_bp)
 
 # Make sure tables exist when app starts
 init_db()
