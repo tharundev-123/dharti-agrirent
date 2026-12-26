@@ -18,7 +18,8 @@ import {
   WorkLog,
 } from "@/lib/types";
 
-const STORAGE_KEY = "dharti-agri-state-v1";
+const OLD_STORAGE_KEY = "dharti-agri-state-v1";
+const STORAGE_KEY = "dharti-agri-state-v2";
 
 interface ToastMessage {
   id: string;
@@ -94,18 +95,18 @@ export function DhartiProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      // Clear any stale demo data from older app versions
+      localStorage.removeItem(OLD_STORAGE_KEY);
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<DhartiState>;
-        if (parsed && parsed.equipment?.length) {
+        if (parsed && typeof parsed === "object") {
           setState({
             ...INITIAL_STATE,
-            ...parsed,
-            users: parsed.users?.length ? parsed.users : INITIAL_STATE.users,
-            currentUser:
-              parsed.currentUser !== undefined
-                ? parsed.currentUser
-                : INITIAL_STATE.currentUser,
+            language: parsed.language === "hi" ? "hi" : "en",
+            currentRole: parsed.currentRole || "Admin",
+            currentUser: parsed.currentUser ?? null,
+            users: Array.isArray(parsed.users) ? parsed.users : [],
           });
         }
       }
@@ -201,7 +202,7 @@ export function DhartiProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, error: "No account found with this mobile/email. Please register first." };
     }
     if (mode === "password" && found.password !== password) {
-      return { ok: false, error: "Incorrect password. Try 'password123' for demo accounts." };
+      return { ok: false, error: "Incorrect password." };
     }
     const effectiveUser: UserAccount = role ? { ...found, role } : found;
     setState((s) => ({

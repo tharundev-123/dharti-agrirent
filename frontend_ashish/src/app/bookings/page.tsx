@@ -1187,7 +1187,15 @@ function BookingsContent() {
           </div>
         ) : filteredBookings.length === 0 ? (
           <div className="py-8 text-center text-sm text-[#414844]">
-            {tr(lang, "No bookings match the selected filters.", "कोई बुकिंग नहीं मिली।")}
+            {tr(
+              lang,
+              bookings.length === 0
+                ? "No bookings yet. Create your first booking."
+                : "No bookings match the selected filters.",
+              bookings.length === 0
+                ? "अभी कोई बुकिंग नहीं है। अपनी पहली बुकिंग बनाएं।"
+                : "कोई बुकिंग नहीं मिली।"
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">

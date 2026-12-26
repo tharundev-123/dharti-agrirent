@@ -23,7 +23,10 @@ export default function AnalyticsPage() {
   const net = rev - opCost;
 
   const claim = state.subsidyClaims[0];
-  const claimPct = Math.round((claim.disbursedAmount / claim.eligibleAmount) * 100);
+  const claimPct =
+    claim && claim.eligibleAmount > 0
+      ? Math.round((claim.disbursedAmount / claim.eligibleAmount) * 100)
+      : 0;
 
   const villageDuesMap: Record<string, number> = {};
   for (const inv of state.invoices) {
@@ -126,44 +129,57 @@ export default function AnalyticsPage() {
 
       <div className="grid lg:grid-cols-12 gap-5 mb-5">
         <div className="lg:col-span-7 dharti-card p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+          {claim ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display font-bold text-lg text-[#101C2C]">
+                    {tr(lang, "40% Harvester Subsidy Tracking", "40% हार्वेस्टर सब्सिडी ट्रैकिंग")}
+                  </h2>
+                  <p className="text-xs text-[#414844]">
+                    {claim.scheme} • #{claim.id} • {tr(lang, "Bank:", "बैंक:")} {claim.bankLoanRef}
+                  </p>
+                </div>
+                <StatusBadge tone={claim.stage === "Disbursed" ? "emerald" : "lime"}>
+                  {st(lang, claim.stage)}
+                </StatusBadge>
+              </div>
+
+              <div className="space-y-2">
+                <div className="h-3 rounded-full bg-[#E4F5E9] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#10B981] transition-all duration-500"
+                    style={{ width: `${claimPct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-xs font-semibold tabular-nums flex-wrap gap-2">
+                  <span>{tr(lang, "Disbursed:", "प्राप्त:")} {formatINR(claim.disbursedAmount)} ({claimPct}%)</span>
+                  <span>{tr(lang, "Total Eligible:", "कुल पात्र:")} {formatINR(claim.eligibleAmount)} (40%)</span>
+                </div>
+              </div>
+
+              {claim.stage !== "Disbursed" && (
+                <button
+                  onClick={() => updateSubsidyStage(claim.id, "Disbursed", claim.eligibleAmount)}
+                  className="px-4 py-2 rounded-xl bg-[#123B2A] text-white text-xs font-semibold no-print"
+                >
+                  {tr(
+                    lang,
+                    `Mark Final Tranche Disbursed (${formatINR(claim.eligibleAmount - claim.disbursedAmount)})`,
+                    `अंतिम किस्त प्राप्त दर्ज करें (${formatINR(claim.eligibleAmount - claim.disbursedAmount)})`
+                  )}
+                </button>
+              )}
+            </>
+          ) : (
+            <div className="space-y-1 py-4">
               <h2 className="font-display font-bold text-lg text-[#101C2C]">
                 {tr(lang, "40% Harvester Subsidy Tracking", "40% हार्वेस्टर सब्सिडी ट्रैकिंग")}
               </h2>
-              <p className="text-xs text-[#414844]">
-                {claim.scheme} • #{claim.id} • {tr(lang, "Bank:", "बैंक:")} {claim.bankLoanRef}
+              <p className="text-sm text-[#414844]">
+                {tr(lang, "No subsidy claims recorded yet.", "अभी कोई सब्सिडी दावा दर्ज नहीं है।")}
               </p>
             </div>
-            <StatusBadge tone={claim.stage === "Disbursed" ? "emerald" : "lime"}>
-              {st(lang, claim.stage)}
-            </StatusBadge>
-          </div>
-
-          <div className="space-y-2">
-            <div className="h-3 rounded-full bg-[#E4F5E9] overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#10B981] transition-all duration-500"
-                style={{ width: `${claimPct}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-xs font-semibold tabular-nums flex-wrap gap-2">
-              <span>{tr(lang, "Disbursed:", "प्राप्त:")} {formatINR(claim.disbursedAmount)} ({claimPct}%)</span>
-              <span>{tr(lang, "Total Eligible:", "कुल पात्र:")} {formatINR(claim.eligibleAmount)} (40%)</span>
-            </div>
-          </div>
-
-          {claim.stage !== "Disbursed" && (
-            <button
-              onClick={() => updateSubsidyStage(claim.id, "Disbursed", claim.eligibleAmount)}
-              className="px-4 py-2 rounded-xl bg-[#123B2A] text-white text-xs font-semibold no-print"
-            >
-              {tr(
-                lang,
-                `Mark Final Tranche Disbursed (${formatINR(claim.eligibleAmount - claim.disbursedAmount)})`,
-                `अंतिम किस्त प्राप्त दर्ज करें (${formatINR(claim.eligibleAmount - claim.disbursedAmount)})`
-              )}
-            </button>
           )}
         </div>
 

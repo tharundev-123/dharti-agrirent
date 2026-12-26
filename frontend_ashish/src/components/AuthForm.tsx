@@ -20,9 +20,9 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState("");
 
-  const [identifier, setIdentifier] = useState("9826144000");
-  const [loginPassword, setLoginPassword] = useState("password123");
-  const [otp, setOtp] = useState("482910");
+  const [identifier, setIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [otp, setOtp] = useState("");
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -42,7 +42,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
     e.preventDefault();
     setError("");
     if (loginMethod === "otp" && otp.trim().length < 4) {
-      setError(tr(lang, "Enter a valid 6-digit OTP (demo accepts any 6 digits).", "मान्य 6 अंकों का OTP दर्ज करें।"));
+      setError(tr(lang, "Enter a valid 6-digit OTP.", "मान्य 6 अंकों का OTP दर्ज करें।"));
       return;
     }
     const res = loginUser({
@@ -252,7 +252,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="9826144000 or admin@dhartirentals.in"
+                  placeholder={tr(lang, "Enter mobile number or email", "मोबाइल नंबर या ईमेल दर्ज करें")}
                   className="w-full h-11 px-3.5 rounded-xl bg-white border border-[#C8D4CB] text-sm font-medium focus:outline-none focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/15"
                 />
               </div>
@@ -301,35 +301,6 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
                 {tr(lang, "Sign In to Dharti", "धरती में लॉगिन करें")}
                 <ArrowRight className="w-4 h-4 text-[#B7F34A]" />
               </button>
-
-              <div className="rounded-xl bg-[#F4F7F3] border border-[#DDE6DF] p-3 text-[11px] text-[#4A5550] space-y-1">
-                <div className="font-semibold text-[#0F3B26]">
-                  {tr(lang, "Quick Demo Accounts (password: ", "डेमो खाते (पासवर्ड: ")}<code>password123</code>)
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {(
-                    [
-                      ["Admin", "9826144000"],
-                      ["Operator", "9826110001"],
-                      ["Mechanic", "9826120005"],
-                      ["Farmer", "9826144120"],
-                    ] as Array<[UserRole, string]>
-                  ).map(([r, id]) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => {
-                        setIdentifier(id);
-                        setLoginPassword("password123");
-                        setError("");
-                      }}
-                      className="px-2 py-0.5 rounded-md bg-white border border-[#D2DDD5] hover:border-[#10B981] text-[#0F3B26] font-semibold"
-                    >
-                      {roleLabel(lang, r)}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-3.5">

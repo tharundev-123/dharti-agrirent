@@ -259,7 +259,15 @@ export default function FarmersPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-10 text-center text-sm text-[#414844]">
-              {tr(lang, "No farmers found matching your filter.", "कोई किसान नहीं मिला।")}
+              {tr(
+                lang,
+                farmers.length === 0
+                  ? "No farmers yet. Add your first farmer."
+                  : "No farmers found matching your filter.",
+                farmers.length === 0
+                  ? "अभी कोई किसान नहीं है। अपना पहला किसान जोड़ें।"
+                  : "कोई किसान नहीं मिला।"
+              )}
             </div>
           ) : (
             <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">

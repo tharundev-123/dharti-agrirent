@@ -120,59 +120,21 @@ export function AppShell({
         })}
       </nav>
 
-      {/* Bottom Profile */}
-      <div className="p-3.5 border-t border-white/10 space-y-2.5">
-        {state.currentUser ? (
-          <div className="flex items-center gap-2.5 p-1.5 rounded-xl bg-white/6">
-            <div className="w-9 h-9 rounded-full bg-[#14B8A6] text-[#0D3522] font-bold text-xs flex items-center justify-center shrink-0">
-              {userInitials}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-white truncate">{userName}</div>
-              <div className={`text-[10px] text-[#C0EDD4] truncate ${lang === "hi" ? "font-hindi" : ""}`}>
-                {tr(
-                  lang,
-                  `${state.currentUser.role} • ${state.currentUser.village || "Indore"}`,
-                  `${
-                    state.currentUser.role === "Admin"
-                      ? "प्रबंधक"
-                      : state.currentUser.role === "Operator"
-                      ? "ऑपरेटर"
-                      : state.currentUser.role === "Mechanic"
-                      ? "मैकेनिक"
-                      : "किसान"
-                  } • ${state.currentUser.village || "इंदौर"}`
-                )}
-              </div>
-            </div>
-            <button
-              onClick={() => {
-                logoutUser();
-                router.push("/login");
-              }}
-              title={tr(lang, "Sign Out", "लॉगआउट")}
-              className="p-1.5 rounded-lg text-[#C0EDD4] hover:text-white hover:bg-white/12 transition-colors"
-              aria-label="Sign out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+      {/* Bottom Info (login/register hidden — no backend auth) */}
+      <div className="p-3.5 border-t border-white/10">
+        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/6">
+          <div className="w-8 h-8 rounded-full bg-[#14B8A6] text-[#0D3522] font-bold text-xs flex items-center justify-center shrink-0">
+            DA
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-1.5">
-            <Link
-              href="/login"
-              className={`py-2 rounded-lg bg-white/10 hover:bg-white/18 text-center text-xs font-semibold text-white ${lang === "hi" ? "font-hindi" : ""}`}
-            >
-              {tr(lang, "Sign In", "लॉगिन")}
-            </Link>
-            <Link
-              href="/register"
-              className={`py-2 rounded-lg bg-[#B7F34A] hover:bg-[#a6e239] text-center text-xs font-semibold text-[#0D3522] ${lang === "hi" ? "font-hindi" : ""}`}
-            >
-              {tr(lang, "Register", "रजिस्टर")}
-            </Link>
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold text-white truncate">
+              {tr(lang, "Dharti Agri Rentals", "धरती एग्री रेंटल्स")}
+            </div>
+            <div className={`text-[10px] text-[#C0EDD4] truncate ${lang === "hi" ? "font-hindi" : ""}`}>
+              {tr(lang, "Indore Region • 0% GST", "इंदौर क्षेत्र • 0% GST")}
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
