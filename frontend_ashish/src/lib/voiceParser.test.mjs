@@ -97,3 +97,106 @@ test("partial input reports missing fields without guessing", () => {
   assert.equal(result.date, "2026-12-27");
   assert.deepEqual(result.missing, ["area", "unit"]);
 });
+
+test("English number words one through twenty", () => {
+  const words = [
+    ["one", 1],
+    ["two", 2],
+    ["three", 3],
+    ["four", 4],
+    ["five", 5],
+    ["six", 6],
+    ["seven", 7],
+    ["eight", 8],
+    ["nine", 9],
+    ["ten", 10],
+    ["eleven", 11],
+    ["twelve", 12],
+    ["thirteen", 13],
+    ["fourteen", 14],
+    ["fifteen", 15],
+    ["sixteen", 16],
+    ["seventeen", 17],
+    ["eighteen", 18],
+    ["nineteen", 19],
+    ["twenty", 20],
+  ];
+  for (const [word, expected] of words) {
+    const result = parseVoiceBooking(`Need a tractor for ${word} acres tomorrow`, REF);
+    assert.equal(result.machineType, "tractor", `machine failed for ${word}`);
+    assert.equal(result.area, expected, `area failed for ${word}`);
+    assert.equal(result.unit, "acre", `unit failed for ${word}`);
+    assert.equal(result.date, "2026-12-27", `date failed for ${word}`);
+  }
+});
+
+test("English half and compound half expressions", () => {
+  const r1 = parseVoiceBooking("I need a rotavator for half an acre today", REF);
+  assert.equal(r1.machineType, "tractor");
+  assert.equal(r1.area, 0.5);
+  assert.equal(r1.unit, "acre");
+  assert.equal(r1.date, "2026-12-26");
+
+  const r2 = parseVoiceBooking("Book a sprayer for half a day tomorrow", REF);
+  assert.equal(r2.machineType, "small_tool");
+  assert.equal(r2.area, 0.5);
+  assert.equal(r2.unit, "day");
+  assert.equal(r2.date, "2026-12-27");
+
+  const r3 = parseVoiceBooking("Need straw reaper for two and a half hours day after tomorrow", REF);
+  assert.equal(r3.machineType, "straw_reaper");
+  assert.equal(r3.area, 2.5);
+  assert.equal(r3.unit, "hour");
+  assert.equal(r3.date, "2026-12-28");
+
+  const r4 = parseVoiceBooking("harvester for a half acre today", REF);
+  assert.equal(r4.machineType, "harvester");
+  assert.equal(r4.area, 0.5);
+  assert.equal(r4.unit, "acre");
+  assert.equal(r4.date, "2026-12-26");
+});
+
+test("English bookable machine types and relative dates", () => {
+  const cases = [
+    ["Need a rotavator for three acres today", "tractor", 3, "acre", "2026-12-26"],
+    ["Need a tractor for four hours tomorrow", "tractor", 4, "hour", "2026-12-27"],
+    ["Book seed drill for twelve acres day after tomorrow", "seed_drill", 12, "acre", "2026-12-28"],
+    ["Harvester needed for eight acres on Tuesday", "harvester", 8, "acre", "2026-12-29"],
+    ["Straw reaper for three hours on Wednesday", "straw_reaper", 3, "hour", "2026-12-30"],
+    ["Book a sprayer for two days on Thursday", "small_tool", 2, "day", "2026-12-31"],
+    ["Need a water pump for one day on Friday", "small_tool", 1, "day", "2027-01-01"],
+  ];
+  for (const [text, machineType, area, unit, date] of cases) {
+    const res = parseVoiceBooking(text, REF);
+    assert.equal(res.machineType, machineType, `machine failed for: ${text}`);
+    assert.equal(res.area, area, `area failed for: ${text}`);
+    assert.equal(res.unit, unit, `unit failed for: ${text}`);
+    assert.equal(res.date, date, `date failed for: ${text}`);
+    assert.equal(res.needsBighaConfirmation, false);
+  }
+});
+
+test("English weekdays resolve to next occurrence from Saturday 2026-12-26", () => {
+  const weekdays = [
+    ["sunday", "2026-12-27"],
+    ["monday", "2026-12-28"],
+    ["tuesday", "2026-12-29"],
+    ["wednesday", "2026-12-30"],
+    ["thursday", "2026-12-31"],
+    ["friday", "2027-01-01"],
+    ["saturday", "2027-01-02"],
+  ];
+  for (const [day, expectedDate] of weekdays) {
+    const res = parseVoiceBooking(`tractor 2 acres ${day}`, REF);
+    assert.equal(res.date, expectedDate, `weekday failed for ${day}`);
+  }
+});
+
+test("English bigha stays flagged for staff without conversion", () => {
+  const res = parseVoiceBooking("Need seed drill for fifteen bigha tomorrow", REF);
+  assert.equal(res.machineType, "seed_drill");
+  assert.equal(res.area, 15);
+  assert.equal(res.unit, "bigha");
+  assert.equal(res.date, "2026-12-27");
+  assert.equal(res.needsBighaConfirmation, true);
+});

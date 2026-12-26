@@ -209,8 +209,21 @@ function BookingsContent() {
         const candidates = machines.filter(
           (m) => m.type.toLowerCase() === parsed.machineType
         );
+        // For small_tool bookings, prefer a machine whose name matches sprayer / water pump / brush cutter.
+        const rawLower = parsed.rawText.toLowerCase();
+        const namedCandidates =
+          parsed.machineType === "small_tool"
+            ? candidates.filter((m) => {
+                const nameLower = m.name.toLowerCase();
+                if (/sprayer|स्प्रेयर|स्प्रे/.test(rawLower)) return nameLower.includes("sprayer");
+                if (/water\s*pump|pump|पंप|पम्प/.test(rawLower)) return nameLower.includes("pump");
+                if (/brush\s*cutter|ब्रश\s*कटर/.test(rawLower)) return nameLower.includes("brush cutter");
+                return false;
+              })
+            : [];
+        const pool = namedCandidates.length > 0 ? namedCandidates : candidates;
         const match =
-          candidates.find((m) => m.status === "idle") || candidates[0] || null;
+          pool.find((m) => m.status === "idle") || pool[0] || null;
 
         if (match) {
           setMachineId(match.id);

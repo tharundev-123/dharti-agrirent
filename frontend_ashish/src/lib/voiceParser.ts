@@ -33,6 +33,40 @@ const DEVANAGARI_DIGITS: Record<string, string> = {
 const DEV_START = "(?<![\\u0900-\\u097F])";
 const DEV_END = "(?![\\u0900-\\u097F])";
 
+const ENGLISH_BASE_NUMBERS: Array<[string, number]> = [
+  ["one", 1],
+  ["two", 2],
+  ["three", 3],
+  ["four", 4],
+  ["five", 5],
+  ["six", 6],
+  ["seven", 7],
+  ["eight", 8],
+  ["nine", 9],
+  ["ten", 10],
+  ["eleven", 11],
+  ["twelve", 12],
+  ["thirteen", 13],
+  ["fourteen", 14],
+  ["fifteen", 15],
+  ["sixteen", 16],
+  ["seventeen", 17],
+  ["eighteen", 18],
+  ["nineteen", 19],
+  ["twenty", 20],
+];
+
+const ENGLISH_HALF_NUMBERS: Array<[RegExp, number]> = ENGLISH_BASE_NUMBERS.map(
+  ([word, value]) => [
+    new RegExp(`\\b${word}\\s+and\\s+(?:a\\s+)?half\\b`, "gi"),
+    value + 0.5,
+  ]
+);
+
+const ENGLISH_WHOLE_NUMBERS: Array<[RegExp, number]> = [...ENGLISH_BASE_NUMBERS]
+  .sort((a, b) => b[0].length - a[0].length)
+  .map(([word, value]) => [new RegExp(`\\b${word}\\b`, "gi"), value]);
+
 const NUMBER_WORDS: Array<[RegExp, number]> = [
   [new RegExp(`${DEV_START}साढ़े\\s*(?:दो|do)${DEV_END}`, "gi"), 2.5],
   [new RegExp(`${DEV_START}साढ़े\\s*(?:तीन|teen)${DEV_END}`, "gi"), 3.5],
@@ -52,19 +86,23 @@ const NUMBER_WORDS: Array<[RegExp, number]> = [
   [/\bsa?a?dhe?\s+aath\b/gi, 8.5],
   [/\bsa?a?dhe?\s+nau\b/gi, 9.5],
   [/\bsa?a?dhe?\s+das\b/gi, 10.5],
+  // English compound halves (e.g. "two and a half", "three and half")
+  ...ENGLISH_HALF_NUMBERS,
   [new RegExp(`${DEV_START}डेढ़${DEV_END}|\\bdedh\\b|\\bdhed\\b`, "gi"), 1.5],
   [new RegExp(`${DEV_START}ढाई${DEV_END}|\\bdhai\\b|\\bdhaai\\b`, "gi"), 2.5],
-  [new RegExp(`${DEV_START}आधा${DEV_END}|\\baadha\\b|\\badha\\b|\\bhalf\\b`, "gi"), 0.5],
-  [new RegExp(`${DEV_START}एक${DEV_END}|\\bek\\b|\\bone\\b`, "gi"), 1],
-  [new RegExp(`${DEV_START}दो${DEV_END}|\\bdo\\b|\\btwo\\b`, "gi"), 2],
-  [new RegExp(`${DEV_START}तीन${DEV_END}|\\bteen\\b|\\bthree\\b`, "gi"), 3],
-  [new RegExp(`${DEV_START}चार${DEV_END}|\\bchar\\b|\\bchaar\\b|\\bfour\\b`, "gi"), 4],
-  [new RegExp(`${DEV_START}(?:पाँच|पांच)${DEV_END}|\\bpanch\\b|\\bpaanch\\b|\\bfive\\b`, "gi"), 5],
-  [new RegExp(`${DEV_START}(?:छह|छः)${DEV_END}|\\bchhe\\b|\\bche\\b|\\bsix\\b`, "gi"), 6],
-  [new RegExp(`${DEV_START}सात${DEV_END}|\\bsaat\\b|\\bseven\\b`, "gi"), 7],
-  [new RegExp(`${DEV_START}आठ${DEV_END}|\\baath\\b|\\beight\\b`, "gi"), 8],
-  [new RegExp(`${DEV_START}नौ${DEV_END}|\\bnau\\b|\\bnine\\b`, "gi"), 9],
-  [new RegExp(`${DEV_START}दस${DEV_END}|\\bdas\\b|\\bten\\b`, "gi"), 10],
+  [new RegExp(`${DEV_START}आधा${DEV_END}|\\baadha\\b|\\badha\\b|\\b(?:a\\s+)?half(?:\\s+an?|\\s+a)?\\b`, "gi"), 0.5],
+  [new RegExp(`${DEV_START}एक${DEV_END}|\\bek\\b`, "gi"), 1],
+  [new RegExp(`${DEV_START}दो${DEV_END}|\\bdo\\b`, "gi"), 2],
+  [new RegExp(`${DEV_START}तीन${DEV_END}|\\bteen\\b`, "gi"), 3],
+  [new RegExp(`${DEV_START}चार${DEV_END}|\\bchar\\b|\\bchaar\\b`, "gi"), 4],
+  [new RegExp(`${DEV_START}(?:पाँच|पांच)${DEV_END}|\\bpanch\\b|\\bpaanch\\b`, "gi"), 5],
+  [new RegExp(`${DEV_START}(?:छह|छः)${DEV_END}|\\bchhe\\b|\\bche\\b`, "gi"), 6],
+  [new RegExp(`${DEV_START}सात${DEV_END}|\\bsaat\\b`, "gi"), 7],
+  [new RegExp(`${DEV_START}आठ${DEV_END}|\\baath\\b`, "gi"), 8],
+  [new RegExp(`${DEV_START}नौ${DEV_END}|\\bnau\\b`, "gi"), 9],
+  [new RegExp(`${DEV_START}दस${DEV_END}|\\bdas\\b`, "gi"), 10],
+  // English whole numbers (one to twenty)
+  ...ENGLISH_WHOLE_NUMBERS,
 ];
 
 // Order matters: more specific machine phrases before broader ones.
