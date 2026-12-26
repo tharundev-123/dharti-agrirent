@@ -12,7 +12,6 @@ import {
   Wrench,
   Sprout,
   BarChart3,
-  Bell,
   Search,
   Plus,
   Menu,
@@ -42,12 +41,10 @@ export function AppShell({
     authLoaded,
     serverLogout,
     setLanguage,
-    markNotificationsRead,
   } = useDharti();
   const lang = state.language;
   const labels = t(lang);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
   const userName = authUser?.name || "User";
   const userInitials = userName
@@ -56,8 +53,6 @@ export function AppShell({
     .slice(0, 2)
     .join("")
     .toUpperCase();
-
-  const unreadCount = state.notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (!authLoaded) return;
@@ -227,24 +222,20 @@ export function AppShell({
             <Menu className="w-5 h-5" />
           </button>
 
-          <form onSubmit={handleSearch} className="hidden sm:flex flex-1 max-w-md relative">
-            <Search className="w-4 h-4 text-[#717973] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={labels.searchPlaceholder}
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-white border border-[#D4DDD6] text-sm text-[#101C2C] placeholder:text-[#717973] focus:outline-none focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20"
-            />
-          </form>
+          {authUser?.role === "admin" && (
+            <form onSubmit={handleSearch} className="hidden sm:flex flex-1 max-w-md relative">
+              <Search className="w-4 h-4 text-[#717973] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={labels.searchPlaceholder}
+                className="w-full h-10 pl-10 pr-4 rounded-xl bg-white border border-[#D4DDD6] text-sm text-[#101C2C] placeholder:text-[#717973] focus:outline-none focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20"
+              />
+            </form>
+          )}
 
           <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
-            {/* Live Backend Pill */}
-            <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border bg-[#E4F5E9] text-[#0D3727] border-[#B7DFC5]">
-              <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-              <span>{tr(lang, "Live SQLite API", "लाइव SQLite API")}</span>
-            </span>
-
             {/* EN / हिन्दी Toggle */}
             <div className="inline-flex items-center bg-white border border-[#C1C8C2] rounded-full p-0.5 text-xs font-semibold">
               <button
@@ -267,52 +258,6 @@ export function AppShell({
               >
                 हिन्दी
               </button>
-            </div>
-
-            {/* Notification Bell */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setNotifOpen((v) => !v);
-                  if (!notifOpen) markNotificationsRead();
-                }}
-                className="relative w-9 h-9 rounded-full bg-white border border-[#C1C8C2] flex items-center justify-center text-[#123B2A] hover:bg-[#E4F5E9] transition-colors"
-                aria-label="Notifications"
-              >
-                <Bell className="w-4.5 h-4.5" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-[#BA1A1A] text-white text-[10px] font-bold flex items-center justify-center">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-[#D8E2DB] rounded-2xl shadow-xl p-3 z-50">
-                  <div className="flex items-center justify-between px-2 pb-2 border-b border-[#EEF2EF]">
-                    <span className={`text-sm font-semibold text-[#101C2C] ${lang === "hi" ? "font-hindi" : ""}`}>
-                      {tr(lang, "Alerts & Updates", "अलर्ट और अपडेट")}
-                    </span>
-                    <button
-                      onClick={() => setNotifOpen(false)}
-                      className="text-xs text-[#006C49] font-medium hover:underline"
-                    >
-                      {tr(lang, "Close", "बंद करें")}
-                    </button>
-                  </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-[#EEF2EF]">
-                    {state.notifications.map((n) => (
-                      <div key={n.id} className="p-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#101C2C]">{n.title}</span>
-                          <span className="text-[10px] text-[#717973] shrink-0">{n.time}</span>
-                        </div>
-                        <p className="text-xs text-[#414844] mt-0.5 leading-snug">{n.message}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* New Booking CTA (admin & farmer only) */}
