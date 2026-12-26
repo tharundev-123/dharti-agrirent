@@ -242,15 +242,42 @@ export interface ApiBillDetail {
   payments: ApiPayment[];
 }
 
+export interface ApiDieselLog {
+  id: number;
+  machine_id: number;
+  machine_name: string;
+  machine_type?: string;
+  booking_id: number | null;
+  log_date: string;
+  litres: number;
+  cost: number;
+  note: string | null;
+}
+
+export interface ApiOperatorPayRow {
+  id: number;
+  name: string;
+  phone: string;
+  active: number;
+  total_hours: number;
+  total_jobs: number;
+  zero_hour_jobs: number;
+  hourly_rate: number;
+  pay: number;
+}
+
 export interface ApiDashboardResponse {
   period: "today" | "week" | "season";
   start_date: string;
   end_date: string;
+  operator_hourly_rate: number;
   summary: {
     total_income: number;
     total_diesel_cost: number;
     net_profit: number;
     total_dues: number;
+    total_operator_pay: number;
+    zero_hour_jobs_count: number;
     busy_count: number;
     idle_count: number;
     maintenance_count: number;
@@ -277,6 +304,7 @@ export interface ApiDashboardResponse {
     total_paid: number;
     dues: number;
   }[];
+  operator_pay: ApiOperatorPayRow[];
 }
 
 // ---------- Endpoint functions ----------
@@ -382,6 +410,29 @@ export const api = {
     payment_date?: string;
   }) {
     return request<{ payment: ApiPayment; bill: ApiBillDetail }>("/api/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getDieselLogs(params?: { machine_id?: number; booking_id?: number }) {
+    const sp = new URLSearchParams();
+    if (params?.machine_id) sp.set("machine_id", String(params.machine_id));
+    if (params?.booking_id) sp.set("booking_id", String(params.booking_id));
+    const qs = sp.toString();
+    return request<{ diesel_logs: ApiDieselLog[] }>(`/api/diesel${qs ? `?${qs}` : ""}`);
+  },
+
+  createDieselLog(payload: {
+    machine_id: number;
+    booking_id?: number | null;
+    log_date?: string;
+    litres: number;
+    cost: number;
+    note?: string | null;
+  }) {
+    return request<{ diesel_log: ApiDieselLog }>("/api/diesel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
