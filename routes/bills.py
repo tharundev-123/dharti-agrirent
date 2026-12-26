@@ -4,6 +4,7 @@ from datetime import date
 from flask import Blueprint, jsonify, request
 
 from database import get_db
+from routes.auth import get_current_user, roles_required
 
 bills_bp = Blueprint("bills", __name__)
 
@@ -158,14 +159,20 @@ def _fetch_bill_details(conn, bill_id):
 
 
 @bills_bp.route("/api/bills", methods=["GET"])
+@roles_required("admin", "farmer")
 def list_bills():
-    """List bills with payment totals, balance due, and optional filters."""
+    """List bills scoped by role: admin sees all; farmer sees only their own."""
+    user = get_current_user()
     status = request.args.get("status", "").strip().lower()
     raw_farmer_id = request.args.get("farmer_id", "").strip()
     village = request.args.get("village", "").strip()
 
     clauses = []
     params = []
+
+    if user["role"] == "farmer":
+        clauses.append("bl.farmer_id = ?")
+        params.append(user["farmer_id"])
 
     if status:
         if status not in ALLOWED_BILL_STATUSES:
@@ -237,8 +244,10 @@ def list_bills():
 
 
 @bills_bp.route("/api/bills/<int:bill_id>", methods=["GET"])
+@roles_required("admin", "farmer")
 def get_bill(bill_id):
-    """Return full bill details including machine rate, payments, and balance due."""
+    """Return full bill details (admin: any; farmer: only their own)."""
+    user = get_current_user()
     conn = get_db()
     try:
         bill = _fetch_bill_details(conn, bill_id)
@@ -248,10 +257,14 @@ def get_bill(bill_id):
     if not bill:
         return jsonify({"error": f"Bill {bill_id} not found."}), 404
 
+    if user["role"] == "farmer" and bill["farmer"]["id"] != user["farmer_id"]:
+        return jsonify({"error": "Forbidden: you can only view your own bills."}), 403
+
     return jsonify(bill), 200
 
 
 @bills_bp.route("/api/payments", methods=["POST"])
+@roles_required("admin")
 def record_payment():
     """Record a payment against a bill and update its status (unpaid -> partial -> paid)."""
     data = request.get_json(silent=True)

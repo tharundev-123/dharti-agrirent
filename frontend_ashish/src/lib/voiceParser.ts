@@ -13,6 +13,8 @@ export interface ParsedVoiceBooking {
   area: number | null;
   unit: ParsedUnit | null;
   date: string | null; // YYYY-MM-DD (local date)
+  time?: string | null; // HH:MM (24-hour local time)
+  crop?: string | null;
   needsBighaConfirmation: boolean;
   missing: Array<"machineType" | "area" | "unit" | "date">;
 }
@@ -114,8 +116,8 @@ const MACHINE_RULES: Array<[ParsedMachineType, RegExp[]]> = [
       /स्ट्रॉ\s*रीपर/,
       /रीपर/,
       /भूसा/,
-      /\bstraw\s*reaper\b/i,
-      /\breaper\b/i,
+      /\bstraw\s*reapers?\b/i,
+      /\breapers?\b/i,
       /\bbhusa\b/i,
       /\bbhoosa\b/i,
     ],
@@ -128,9 +130,9 @@ const MACHINE_RULES: Array<[ParsedMachineType, RegExp[]]> = [
       /बुवाई/,
       /बोवाई/,
       /बिजाई/,
-      /\bseed\s*drill\b/i,
-      /\bseeddrill\b/i,
-      /\bdrill\b/i,
+      /\bseed\s*drills?\b/i,
+      /\bseeddrills?\b/i,
+      /\bdrills?\b/i,
       /\bbuwai\b/i,
       /\bbuvai\b/i,
       /\bsowing\b/i,
@@ -143,8 +145,8 @@ const MACHINE_RULES: Array<[ParsedMachineType, RegExp[]]> = [
       /हार्वेस्टर/,
       /हारवेस्टर/,
       /कटाई/,
-      /\bcombine\b/i,
-      /\bharvester\b/i,
+      /\bcombines?\b/i,
+      /\bharvesters?\b/i,
       /\bkatai\b/i,
       /\bharvesting\b/i,
     ],
@@ -158,11 +160,11 @@ const MACHINE_RULES: Array<[ParsedMachineType, RegExp[]]> = [
       /पंप/,
       /पम्प/,
       /ब्रश\s*कटर/,
-      /\bsprayer\b/i,
-      /\bwater\s*pump\b/i,
-      /\bpump\b/i,
-      /\bbrush\s*cutter\b/i,
-      /\bsmall\s*tool\b/i,
+      /\bsprayers?\b/i,
+      /\bwater\s*pumps?\b/i,
+      /\bpumps?\b/i,
+      /\bbrush\s*cutters?\b/i,
+      /\bsmall\s*tools?\b/i,
     ],
   ],
   [
@@ -174,9 +176,9 @@ const MACHINE_RULES: Array<[ParsedMachineType, RegExp[]]> = [
       /रोटर/,
       /जुताई/,
       /हकाई/,
-      /\btractor\b/i,
-      /\brotavator\b/i,
-      /\brotor\b/i,
+      /\btractors?\b/i,
+      /\brotavators?\b/i,
+      /\brotors?\b/i,
       /\bjutaai\b/i,
       /\bjutai\b/i,
       /\bplough\b/i,
@@ -343,9 +345,9 @@ function detectDate(text: string, ref: Date): string | null {
     }
   }
 
-  // 3. "<day> <monthName>" (English or Hindi)
+  // 3. "<day>[st|nd|rd|th] <monthName> [YYYY]" (English or Hindi)
   const monthNames = Object.keys(MONTH_MAP).join("|");
-  const dayMonthRe = new RegExp(`(\\d{1,2})\\s*(${monthNames})(?:\\s*(\\d{4}))?`, "i");
+  const dayMonthRe = new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s*(${monthNames})(?:\\s*(\\d{4}))?`, "i");
   const dmMatch = text.match(dayMonthRe);
   if (dmMatch) {
     const day = Number(dmMatch[1]);
@@ -384,6 +386,38 @@ function detectDate(text: string, ref: Date): string | null {
   return null;
 }
 
+function detectTime(text: string): string | null {
+  // Match "12:00 p.m.", "2:30 PM", "9 am", "10 बजे"
+  const m = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)\b/i);
+  if (m) {
+    let hour = Number(m[1]);
+    const min = m[2] ? Number(m[2]) : 0;
+    const isPm = m[3].toLowerCase().startsWith("p");
+    if (hour >= 1 && hour <= 12 && min >= 0 && min <= 59) {
+      if (isPm && hour < 12) hour += 12;
+      if (!isPm && hour === 12) hour = 0;
+      return `${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+    }
+  }
+  const hi = text.match(/(\d{1,2})\s*बजे/);
+  if (hi) {
+    const hour = Number(hi[1]);
+    if (hour >= 0 && hour <= 23) {
+      return `${String(hour).padStart(2, "0")}:00`;
+    }
+  }
+  return null;
+}
+
+function detectCrop(text: string): string | null {
+  if (/सोयाबीन|\bsoybean\b|\bsoya\b/i.test(text)) return "Soybean";
+  if (/गेहूं|गेहूँ|\bwheat\b|\bgehu\b/i.test(text)) return "Wheat";
+  if (/चना|\bgram\b|\bchana\b/i.test(text)) return "Gram";
+  if (/आलू|\bpotato\b|\baaloo?\b/i.test(text)) return "Potato";
+  if (/मक्का|\bmaize\b|\bcorn\b|\bmakka\b/i.test(text)) return "Maize";
+  return null;
+}
+
 export function parseVoiceBooking(
   input: string,
   referenceDate: Date = new Date()
@@ -398,6 +432,8 @@ export function parseVoiceBooking(
       area: null,
       unit: null,
       date: null,
+      time: null,
+      crop: null,
       needsBighaConfirmation: false,
       missing: ["machineType", "area", "unit", "date"],
     };
@@ -406,6 +442,8 @@ export function parseVoiceBooking(
   const machineType = detectMachineType(normalized);
   const { area, unit } = detectAreaAndUnit(normalized);
   const date = detectDate(normalized, referenceDate);
+  const time = detectTime(normalized);
+  const crop = detectCrop(normalized);
 
   const missing: ParsedVoiceBooking["missing"] = [];
   if (!machineType) missing.push("machineType");
@@ -419,6 +457,8 @@ export function parseVoiceBooking(
     area,
     unit,
     date,
+    time,
+    crop,
     // Never guess bigha-to-acre conversion; always ask staff.
     needsBighaConfirmation: unit === "bigha",
     missing,

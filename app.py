@@ -1,26 +1,57 @@
+import csv
+import io
+import os
 from datetime import date, timedelta
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
 from database import get_db, init_db
+from routes.auth import auth_bp, roles_required
 from routes.bills import bills_bp
 from routes.bookings import bookings_bp
 from routes.diesel import diesel_bp
 from routes.farmers import farmers_bp
 from routes.fleet import fleet_bp
 from routes.jobs import jobs_bp
+from routes.maintenance import maintenance_bp
+from routes.tools import tools_bp
+
+
+def _load_dotenv(path=".env"):
+    """Load simple KEY=VALUE lines from .env into os.environ if not already set."""
+    if not os.path.isfile(path):
+        return
+    with open(path, "r", encoding="utf-8") as fh:
+        for raw_line in fh:
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+
+
+_load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or os.urandom(32).hex()
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 # Assumed operator hourly pay rate (Rs/hour). Change this single value to update pay.
 OPERATOR_HOURLY_RATE = 150
 
 # Register route blueprints
+app.register_blueprint(auth_bp)
 app.register_blueprint(farmers_bp)
 app.register_blueprint(fleet_bp)
 app.register_blueprint(bookings_bp)
 app.register_blueprint(jobs_bp)
 app.register_blueprint(bills_bp)
 app.register_blueprint(diesel_bp)
+app.register_blueprint(tools_bp)
+app.register_blueprint(maintenance_bp)
 
 # Make sure tables exist when app starts
 init_db()
@@ -41,6 +72,7 @@ def dashboard_page():
 
 
 @app.route("/api/dashboard")
+@roles_required("admin")
 def api_dashboard():
     period = request.args.get("period", "season").lower()
     if period not in ("today", "week", "season"):
@@ -200,6 +232,30 @@ def api_dashboard():
             "dues_by_village": dues_by_village,
             "operator_pay": operator_pay,
         }
+    )
+
+
+@app.route("/api/dashboard/export")
+@roles_required("admin")
+def api_dashboard_export():
+    """Download a CSV report of machine income/diesel/profit and village dues."""
+    period = request.args.get("period", "season").lower()
+    if period not in ("today", "week", "season"):
+        return jsonify({"error": "Invalid period. Use today, week, or season."}), 400
+    data = api_dashboard().get_json()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Section", "Name", "Type/Status", "Metric 1", "Metric 2", "Metric 3"])
+    for m in data["machines"]:
+        writer.writerow(["Machine", m["name"], m["status"], m["income"], m["diesel_cost"], m["profit"]])
+    for v in data["dues_by_village"]:
+        writer.writerow(["Village Dues", v["village"], "dues", v["total_billed"], v["total_paid"], v["dues"]])
+    for o in data["operator_pay"]:
+        writer.writerow(["Operator Pay (assumed Rs 150/hr)", o["name"], f"{o['total_jobs']} jobs", o["total_hours"], o["hourly_rate"], o["pay"]])
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="dharti-report-{period}.csv"'},
     )
 
 

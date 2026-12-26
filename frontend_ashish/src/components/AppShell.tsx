@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -9,6 +9,9 @@ import {
   CalendarCheck,
   ClipboardCheck,
   ReceiptIndianRupee,
+  Wrench,
+  Sprout,
+  BarChart3,
   Bell,
   Search,
   Plus,
@@ -35,16 +38,18 @@ export function AppShell({
   const router = useRouter();
   const {
     state,
+    authUser,
+    authLoaded,
+    serverLogout,
     setLanguage,
     markNotificationsRead,
-    logoutUser,
   } = useDharti();
   const lang = state.language;
   const labels = t(lang);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const userName = state.currentUser?.name || "Owner";
+  const userName = authUser?.name || "User";
   const userInitials = userName
     .split(" ")
     .map((p) => p[0])
@@ -54,15 +59,56 @@ export function AppShell({
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
-  // Only show pages connected to the Flask + SQLite backend.
-  // Other pages remain in src/app/ untouched (hidden from sidebar).
-  const navItems = [
-    { href: "/dashboard", label: labels.nav.dashboard, icon: LayoutDashboard },
-    { href: "/farmers", label: labels.nav.farmers, icon: Users },
-    { href: "/bookings", label: labels.nav.bookings, icon: CalendarCheck },
-    { href: "/operator", label: tr(lang, "Operator Job Log", "ऑपरेटर कार्य लॉग"), icon: ClipboardCheck },
-    { href: "/billing", label: labels.nav.billing, icon: ReceiptIndianRupee },
-  ];
+  useEffect(() => {
+    if (!authLoaded) return;
+    if (!authUser) {
+      router.replace("/login");
+      return;
+    }
+    if (authUser.role === "operator" && !pathname.startsWith("/operator")) {
+      router.replace("/operator");
+    } else if (
+      authUser.role === "farmer" &&
+      !pathname.startsWith("/bookings") &&
+      !pathname.startsWith("/billing")
+    ) {
+      router.replace("/bookings");
+    } else if (
+      authUser.role === "admin" &&
+      !pathname.startsWith("/dashboard") &&
+      !pathname.startsWith("/farmers") &&
+      !pathname.startsWith("/bookings") &&
+      !pathname.startsWith("/operator") &&
+      !pathname.startsWith("/billing") &&
+      !pathname.startsWith("/small-tools") &&
+      !pathname.startsWith("/maintenance") &&
+      !pathname.startsWith("/analytics")
+    ) {
+      router.replace("/dashboard");
+    }
+  }, [authLoaded, authUser, pathname, router]);
+
+  // Role-based sidebar links (backend also enforces 401/403).
+  const navItems =
+    authUser?.role === "operator"
+      ? [
+          { href: "/operator", label: tr(lang, "My Assigned Jobs", "मेरे कार्य"), icon: ClipboardCheck },
+        ]
+      : authUser?.role === "farmer"
+      ? [
+          { href: "/bookings", label: tr(lang, "My Bookings", "मेरी बुकिंग"), icon: CalendarCheck },
+          { href: "/billing", label: tr(lang, "My Bills", "मेरे बिल"), icon: ReceiptIndianRupee },
+        ]
+      : [
+          { href: "/dashboard", label: labels.nav.dashboard, icon: LayoutDashboard },
+          { href: "/farmers", label: labels.nav.farmers, icon: Users },
+          { href: "/bookings", label: labels.nav.bookings, icon: CalendarCheck },
+          { href: "/operator", label: tr(lang, "Operator Job Log", "ऑपरेटर कार्य लॉग"), icon: ClipboardCheck },
+          { href: "/small-tools", label: tr(lang, "Small Tools", "छोटे उपकरण"), icon: Sprout },
+          { href: "/maintenance", label: tr(lang, "Maintenance", "रखरखाव"), icon: Wrench },
+          { href: "/billing", label: labels.nav.billing, icon: ReceiptIndianRupee },
+          { href: "/analytics", label: tr(lang, "Subsidies & EMIs", "सब्सिडी व EMI"), icon: BarChart3 },
+        ];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,21 +166,33 @@ export function AppShell({
         })}
       </nav>
 
-      {/* Bottom Info (login/register hidden — no backend auth) */}
+      {/* Bottom Profile + Logout */}
       <div className="p-3.5 border-t border-white/10">
-        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/6">
-          <div className="w-8 h-8 rounded-full bg-[#14B8A6] text-[#0D3522] font-bold text-xs flex items-center justify-center shrink-0">
-            DA
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold text-white truncate">
-              {tr(lang, "Dharti Agri Rentals", "धरती एग्री रेंटल्स")}
+        {authUser && (
+          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/6">
+            <div className="w-8 h-8 rounded-full bg-[#14B8A6] text-[#0D3522] font-bold text-xs flex items-center justify-center shrink-0">
+              {userInitials}
             </div>
-            <div className={`text-[10px] text-[#C0EDD4] truncate ${lang === "hi" ? "font-hindi" : ""}`}>
-              {tr(lang, "Indore Region • 0% GST", "इंदौर क्षेत्र • 0% GST")}
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-white truncate">{userName}</div>
+              <div className={`text-[10px] text-[#C0EDD4] truncate uppercase ${lang === "hi" ? "font-hindi" : ""}`}>
+                {authUser.role} • {authUser.phone}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await serverLogout();
+                router.push("/login");
+              }}
+              title={tr(lang, "Sign Out", "लॉगआउट")}
+              className="p-1.5 rounded-lg text-[#C0EDD4] hover:text-white hover:bg-white/12 transition-colors"
+              aria-label="Sign out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -257,14 +315,16 @@ export function AppShell({
               )}
             </div>
 
-            {/* New Booking CTA */}
-            <Link
-              href="/bookings"
-              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-xl btn-dharti-primary text-xs font-semibold"
-            >
-              <Plus className="w-4 h-4 text-[#B7F34A]" />
-              <span>{labels.newBooking}</span>
-            </Link>
+            {/* New Booking CTA (admin & farmer only) */}
+            {authUser?.role !== "operator" && (
+              <Link
+                href="/bookings"
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-xl btn-dharti-primary text-xs font-semibold"
+              >
+                <Plus className="w-4 h-4 text-[#B7F34A]" />
+                <span>{labels.newBooking}</span>
+              </Link>
+            )}
           </div>
         </header>
 
@@ -284,7 +344,13 @@ export function AppShell({
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
           </div>
-          {children}
+          {!authLoaded || !authUser ? (
+            <div className="py-16 text-center text-sm text-[#414844]">
+              {tr(lang, "Checking login session...", "लॉगिन जांच हो रही है...")}
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

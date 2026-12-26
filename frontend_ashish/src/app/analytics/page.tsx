@@ -1,248 +1,288 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Printer } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Download, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useDharti } from "@/components/DhartiProvider";
 import { StatusBadge } from "@/components/Badge";
-import { catLabel, formatINR, st, tr, villageDisplay } from "@/lib/i18n";
+import { api, ApiError, ApiMachine } from "@/lib/api";
+import { formatINR, tr } from "@/lib/i18n";
 
 export default function AnalyticsPage() {
-  const { state, updateSubsidyStage, notify } = useDharti();
+  const { state, authUser, notify } = useDharti();
   const lang = state.language;
-  const [period, setPeriod] = useState<"today" | "week" | "season">("season");
 
-  const totalRev = state.equipment.reduce((s, e) => s + e.totalRevenue, 0);
-  const totalFuel = state.equipment.reduce((s, e) => s + e.fuelCost, 0);
-  const totalMaint = state.equipment.reduce((s, e) => s + e.maintenanceCost, 0);
-  const totalEmi = state.equipment.reduce((s, e) => s + e.monthlyEmi, 0);
-  const scale = period === "today" ? 0.012 : period === "week" ? 0.075 : 1;
+  const [machines, setMachines] = useState<ApiMachine[]>([]);
+  const [subsidies, setSubsidies] = useState<
+    Array<{
+      id: number;
+      machine_id: number | null;
+      machine_name: string | null;
+      scheme: string;
+      eligible_amount: number;
+      disbursed_amount: number;
+      stage: "Applied" | "Verified" | "Disbursed";
+      bank_ref: string | null;
+    }>
+  >([]);
+  const [emis, setEmis] = useState<
+    Array<{
+      id: number;
+      machine_id: number;
+      machine_name: string;
+      lender: string;
+      monthly_amount: number;
+      due_day: number;
+      total_months: number;
+      paid_months: number;
+      status: "active" | "closed";
+    }>
+  >([]);
+  const [loading, setLoading] = useState(true);
 
-  const rev = Math.round(totalRev * scale);
-  const opCost = Math.round((totalFuel + totalMaint) * scale);
-  const net = rev - opCost;
+  // Forms
+  const [subScheme, setSubScheme] = useState("SMAM 40% Harvester Subsidy");
+  const [subEligible, setSubEligible] = useState("800000");
+  const [subBankRef, setSubBankRef] = useState("");
+  const [emiMachineId, setEmiMachineId] = useState("");
+  const [emiLender, setEmiLender] = useState("");
+  const [emiAmount, setEmiAmount] = useState("18000");
+  const [emiMonths, setEmiMonths] = useState("60");
 
-  const claim = state.subsidyClaims[0];
-  const claimPct =
-    claim && claim.eligibleAmount > 0
-      ? Math.round((claim.disbursedAmount / claim.eligibleAmount) * 100)
-      : 0;
-
-  const villageDuesMap: Record<string, number> = {};
-  for (const inv of state.invoices) {
-    const due = Math.max(0, inv.totalAmount - inv.paidAmount);
-    if (due > 0) {
-      villageDuesMap[inv.villageName] = (villageDuesMap[inv.villageName] || 0) + due;
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [mRes, sRes, eRes] = await Promise.all([
+        api.getMachines(),
+        api.getSubsidies(),
+        api.getEmis(),
+      ]);
+      setMachines(mRes.machines);
+      setSubsidies(sRes.subsidies);
+      setEmis(eRes.emis);
+      setEmiMachineId((prev) => prev || (mRes.machines[0] ? String(mRes.machines[0].id) : ""));
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to load finance data.", "error");
+    } finally {
+      setLoading(false);
     }
-  }
-  const villageDues = Object.entries(villageDuesMap).sort((a, b) => b[1] - a[1]);
+  }, [notify]);
 
-  const periodLabel = (p: "today" | "week" | "season") =>
-    p === "today" ? tr(lang, "Today", "आज") : p === "week" ? tr(lang, "Week", "सप्ताह") : tr(lang, "Season", "सीज़न");
+  useEffect(() => {
+    if (authUser?.role === "admin") loadAll();
+  }, [authUser, loadAll]);
 
-  const exportCsv = () => {
-    const headers = "Code,Machine,Category,Revenue,FuelCost,MaintCost,NetProfit,Utilisation%\n";
-    const rows = state.equipment
-      .map(
-        (e) =>
-          `${e.code},"${e.name}","${e.category}",${e.totalRevenue},${e.fuelCost},${e.maintenanceCost},${e.totalRevenue - e.fuelCost - e.maintenanceCost},${e.utilisationPct}`
-      )
-      .join("\n");
-    const blob = new Blob([headers + rows], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "dharti-machine-profitability-2026.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    notify(tr(lang, "Exported Machine P&L report as CSV!", "मशीन लाभ-हानि CSV डाउनलोड हुई!"));
+  const handleAddSubsidy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.createSubsidy({
+        scheme: subScheme.trim(),
+        eligible_amount: Number(subEligible) || 0,
+        bank_ref: subBankRef.trim() || undefined,
+      });
+      setSubBankRef("");
+      notify("Subsidy claim saved!", "success");
+      await loadAll();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to save subsidy.", "error");
+    }
+  };
+
+  const handleAddEmi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emiMachineId || !emiLender.trim()) return;
+    try {
+      await api.createEmi({
+        machine_id: Number(emiMachineId),
+        lender: emiLender.trim(),
+        monthly_amount: Number(emiAmount) || 0,
+        total_months: Number(emiMonths) || 60,
+      });
+      setEmiLender("");
+      notify("Tractor EMI added!", "success");
+      await loadAll();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Failed to add EMI.", "error");
+    }
   };
 
   return (
     <AppShell
-      title={tr(lang, "Financial Intelligence & Subsidy Tracking", "वित्तीय विश्लेषण व सब्सिडी ट्रैकिंग")}
+      title={tr(lang, "Subsidies & Tractor EMIs", "सब्सिडी व ट्रैक्टर EMI")}
       subtitle={tr(
         lang,
-        "Per-machine P&L, Tractor EMIs, SMAM 40% subsidy claim & village-wise dues",
-        "प्रति मशीन लाभ-हानि, ट्रैक्टर EMI, SMAM 40% सब्सिडी व गांववार बकाया"
+        "40% harvester subsidy claim tracking & monthly loan EMIs (SQLite)",
+        "40% हार्वेस्टर सब्सिडी ट्रैकिंग और मासिक ट्रैक्टर लोन EMI"
       )}
       actions={
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <div className="inline-flex bg-white border border-[#C1C8C2] rounded-xl p-0.5 text-xs font-semibold">
-            {(["today", "week", "season"] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 rounded-lg ${
-                  period === p ? "bg-[#123B2A] text-white" : "text-[#414844]"
-                }`}
-              >
-                {periodLabel(p)}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={exportCsv}
-            className="h-9 px-3.5 rounded-xl bg-white border border-[#C1C8C2] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F5F8F2]"
+        <div className="flex gap-2">
+          <a
+            href="/api/dashboard/export?period=season"
+            className="h-9 px-3 rounded-xl bg-white border border-[#C1C8C2] text-xs font-semibold inline-flex items-center gap-1.5"
           >
-            <Download className="w-4 h-4" />
-            CSV
-          </button>
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </a>
           <button
-            onClick={() => window.print()}
-            className="h-9 px-3.5 rounded-xl btn-dharti-primary text-xs font-semibold inline-flex items-center gap-1.5"
+            type="button"
+            onClick={loadAll}
+            className="h-9 px-3 rounded-xl bg-white border border-[#C1C8C2] text-xs font-semibold inline-flex items-center gap-1.5"
           >
-            <Printer className="w-4 h-4" />
-            {tr(lang, "Share / PDF", "शेयर / PDF")}
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
           </button>
         </div>
       }
     >
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <div className="dharti-card p-5">
-          <div className="text-xs font-semibold text-[#414844]">
-            {tr(lang, "Total Revenue", "कुल आय")} ({periodLabel(period)})
-          </div>
-          <div className="font-display text-2xl sm:text-3xl font-bold text-[#101C2C] tabular-nums mt-1">
-            {formatINR(rev)}
-          </div>
-        </div>
-        <div className="dharti-card p-5">
-          <div className="text-xs font-semibold text-[#414844]">{tr(lang, "Fuel & Maint. Costs", "डीजल व रखरखाव खर्च")}</div>
-          <div className="font-display text-2xl sm:text-3xl font-bold text-[#92400E] tabular-nums mt-1">
-            {formatINR(opCost)}
-          </div>
-        </div>
-        <div className="dharti-card p-5">
-          <div className="text-xs font-semibold text-[#414844]">{tr(lang, "Net Operating Profit", "शुद्ध परिचालन लाभ")}</div>
-          <div className="font-display text-2xl sm:text-3xl font-bold text-[#006C49] tabular-nums mt-1">
-            {formatINR(net)}
-          </div>
-        </div>
-        <div className="dharti-card p-5">
-          <div className="text-xs font-semibold text-[#414844]">{tr(lang, "Tractor Loan EMIs", "ट्रैक्टर लोन EMI")}</div>
-          <div className="font-display text-2xl sm:text-3xl font-bold text-[#123B2A] tabular-nums mt-1">
-            {formatINR(totalEmi)}/{tr(lang, "mo", "माह")}
-          </div>
-        </div>
-      </div>
+      <div className="grid lg:grid-cols-2 gap-5 items-start">
+        {/* 40% Subsidy Claims */}
+        <div className="dharti-card p-5 space-y-4">
+          <h2 className="font-display font-bold text-base text-[#101C2C]">
+            40% Harvester Subsidy Claims ({subsidies.length})
+          </h2>
+          <form onSubmit={handleAddSubsidy} className="grid grid-cols-2 gap-2 text-xs">
+            <input
+              required
+              value={subScheme}
+              onChange={(e) => setSubScheme(e.target.value)}
+              className="col-span-2 h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Scheme"
+            />
+            <input
+              required
+              type="number"
+              min="1"
+              value={subEligible}
+              onChange={(e) => setSubEligible(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Eligible Rs"
+            />
+            <input
+              value={subBankRef}
+              onChange={(e) => setSubBankRef(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Bank ref (optional)"
+            />
+            <button type="submit" className="col-span-2 h-9 rounded-lg btn-dharti-primary font-semibold">
+              Add Subsidy Claim
+            </button>
+          </form>
 
-      <div className="grid lg:grid-cols-12 gap-5 mb-5">
-        <div className="lg:col-span-7 dharti-card p-6 space-y-4">
-          {claim ? (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display font-bold text-lg text-[#101C2C]">
-                    {tr(lang, "40% Harvester Subsidy Tracking", "40% हार्वेस्टर सब्सिडी ट्रैकिंग")}
-                  </h2>
-                  <p className="text-xs text-[#414844]">
-                    {claim.scheme} • #{claim.id} • {tr(lang, "Bank:", "बैंक:")} {claim.bankLoanRef}
-                  </p>
-                </div>
-                <StatusBadge tone={claim.stage === "Disbursed" ? "emerald" : "lime"}>
-                  {st(lang, claim.stage)}
-                </StatusBadge>
-              </div>
-
-              <div className="space-y-2">
-                <div className="h-3 rounded-full bg-[#E4F5E9] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#10B981] transition-all duration-500"
-                    style={{ width: `${claimPct}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-xs font-semibold tabular-nums flex-wrap gap-2">
-                  <span>{tr(lang, "Disbursed:", "प्राप्त:")} {formatINR(claim.disbursedAmount)} ({claimPct}%)</span>
-                  <span>{tr(lang, "Total Eligible:", "कुल पात्र:")} {formatINR(claim.eligibleAmount)} (40%)</span>
-                </div>
-              </div>
-
-              {claim.stage !== "Disbursed" && (
-                <button
-                  onClick={() => updateSubsidyStage(claim.id, "Disbursed", claim.eligibleAmount)}
-                  className="px-4 py-2 rounded-xl bg-[#123B2A] text-white text-xs font-semibold no-print"
-                >
-                  {tr(
-                    lang,
-                    `Mark Final Tranche Disbursed (${formatINR(claim.eligibleAmount - claim.disbursedAmount)})`,
-                    `अंतिम किस्त प्राप्त दर्ज करें (${formatINR(claim.eligibleAmount - claim.disbursedAmount)})`
-                  )}
-                </button>
-              )}
-            </>
+          {subsidies.length === 0 ? (
+            <p className="text-xs text-[#414844]">No subsidy claims tracked yet.</p>
           ) : (
-            <div className="space-y-1 py-4">
-              <h2 className="font-display font-bold text-lg text-[#101C2C]">
-                {tr(lang, "40% Harvester Subsidy Tracking", "40% हार्वेस्टर सब्सिडी ट्रैकिंग")}
-              </h2>
-              <p className="text-sm text-[#414844]">
-                {tr(lang, "No subsidy claims recorded yet.", "अभी कोई सब्सिडी दावा दर्ज नहीं है।")}
-              </p>
+            <div className="space-y-2 text-xs">
+              {subsidies.map((s) => (
+                <div key={s.id} className="p-3 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5] space-y-1.5">
+                  <div className="flex justify-between items-center">
+                    <span className="font-semibold text-[#101C2C]">{s.scheme}</span>
+                    <StatusBadge tone={s.stage === "Disbursed" ? "emerald" : "amber"}>{s.stage}</StatusBadge>
+                  </div>
+                  <div className="text-[#414844]">
+                    Disbursed: <strong>{formatINR(s.disbursed_amount)}</strong> / {formatINR(s.eligible_amount)}
+                    {s.bank_ref ? ` • Ref: ${s.bank_ref}` : ""}
+                  </div>
+                  {s.stage !== "Disbursed" && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.updateSubsidy(s.id, { stage: "Disbursed" });
+                        notify("Subsidy marked Disbursed!", "success");
+                        await loadAll();
+                      }}
+                      className="px-3 py-1 rounded-lg bg-[#123B2A] text-white font-semibold"
+                    >
+                      Mark Disbursed
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-5 dharti-card p-6 space-y-4">
-          <h2 className="font-display font-bold text-lg text-[#101C2C]">
-            {tr(lang, "Money Owed by Village", "गांव के अनुसार बकाया राशि")}
+        {/* Tractor Loan EMIs */}
+        <div className="dharti-card p-5 space-y-4">
+          <h2 className="font-display font-bold text-base text-[#101C2C]">
+            Tractor Loan EMIs ({emis.length})
           </h2>
-          <div className="divide-y divide-[#EEF2EF]">
-            {villageDues.map(([village, amt]) => (
-              <div key={village} className="py-3 flex items-center justify-between text-sm">
-                <span className="font-medium text-[#101C2C]">
-                  {villageDisplay(lang, village, state.villages)} {tr(lang, "Cluster", "क्लस्टर")}
-                </span>
-                <span className="font-bold text-[#BA1A1A] tabular-nums">{formatINR(amt)}</span>
-              </div>
-            ))}
-          </div>
-          <div className="pt-2 border-t border-[#E4EBE5] text-xs text-[#414844]">
-            {tr(
-              lang,
-              "Top Revenue Clusters: Rampur ₹5,42,000 • Sonpur ₹4,18,500 • Kheri ₹3,12,000",
-              "शीर्ष आय क्लस्टर: रामपुर ₹5,42,000 • सोनपुर ₹4,18,500 • खेड़ी ₹3,12,000"
-            )}
-          </div>
-        </div>
-      </div>
+          <form onSubmit={handleAddEmi} className="grid grid-cols-2 gap-2 text-xs">
+            <select
+              value={emiMachineId}
+              onChange={(e) => setEmiMachineId(e.target.value)}
+              className="col-span-2 h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+            >
+              {machines.map((m) => (
+                <option key={m.id} value={String(m.id)}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+            <input
+              required
+              value={emiLender}
+              onChange={(e) => setEmiLender(e.target.value)}
+              className="col-span-2 h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Bank / Lender (e.g. SBI Indore)"
+            />
+            <input
+              required
+              type="number"
+              min="1"
+              value={emiAmount}
+              onChange={(e) => setEmiAmount(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Monthly Rs"
+            />
+            <input
+              required
+              type="number"
+              min="1"
+              value={emiMonths}
+              onChange={(e) => setEmiMonths(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-[#C1C8C2] bg-white"
+              placeholder="Total months"
+            />
+            <button type="submit" className="col-span-2 h-9 rounded-lg btn-dharti-primary font-semibold">
+              Add Tractor EMI
+            </button>
+          </form>
 
-      <div className="dharti-card p-5 overflow-x-auto">
-        <h2 className="font-display font-bold text-base text-[#101C2C] mb-4">
-          {tr(lang, "Profitability per Machine (All 17 Units)", "प्रति मशीन लाभ-हानि (सभी 17 मशीनें)")}
-        </h2>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs font-semibold text-[#414844] bg-[#F5F8F2] border-y border-[#E4EBE5]">
-              <th className="py-2.5 px-3">{tr(lang, "Machine", "मशीन")}</th>
-              <th className="py-2.5 px-3 text-right">{tr(lang, "Revenue", "आय")}</th>
-              <th className="py-2.5 px-3 text-right">{tr(lang, "Diesel", "डीजल")}</th>
-              <th className="py-2.5 px-3 text-right">{tr(lang, "Maint.", "रखरखाव")}</th>
-              <th className="py-2.5 px-3 text-right">{tr(lang, "Net Profit", "शुद्ध लाभ")}</th>
-              <th className="py-2.5 px-3 text-right">{tr(lang, "Busy %", "उपयोग %")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#EEF2EF]">
-            {state.equipment.map((eq) => {
-              const netEq = eq.totalRevenue - eq.fuelCost - eq.maintenanceCost;
-              return (
-                <tr key={eq.id} className="hover:bg-[#F9FBF9]">
-                  <td className="py-2.5 px-3">
-                    <div className="font-semibold text-xs text-[#101C2C]">{eq.code} {eq.name}</div>
-                    <div className="text-[10px] text-[#717973]">
-                      {catLabel(lang, eq.category)} • {eq.engineHours} {tr(lang, "hrs", "घंटे")}
+          {emis.length === 0 ? (
+            <p className="text-xs text-[#414844]">No tractor EMIs tracked yet.</p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              {emis.map((em) => (
+                <div key={em.id} className="p-3 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5] flex justify-between items-center gap-2">
+                  <div>
+                    <div className="font-semibold text-[#101C2C]">
+                      {em.machine_name} — {em.lender}
                     </div>
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-xs font-semibold tabular-nums">{formatINR(eq.totalRevenue)}</td>
-                  <td className="py-2.5 px-3 text-right text-xs text-[#92400E] tabular-nums">{formatINR(eq.fuelCost)}</td>
-                  <td className="py-2.5 px-3 text-right text-xs text-[#414844] tabular-nums">{formatINR(eq.maintenanceCost)}</td>
-                  <td className="py-2.5 px-3 text-right text-xs font-bold text-[#006C49] tabular-nums">{formatINR(netEq)}</td>
-                  <td className="py-2.5 px-3 text-right text-xs font-semibold tabular-nums">{eq.utilisationPct}%</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <div className="text-[#414844]">
+                      {formatINR(em.monthly_amount)}/mo • Paid {em.paid_months}/{em.total_months} months
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge tone={em.status === "closed" ? "emerald" : "amber"}>{em.status}</StatusBadge>
+                    {em.status === "active" && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.payEmi(em.id);
+                          notify("EMI installment recorded!", "success");
+                          await loadAll();
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#123B2A] text-white font-semibold"
+                      >
+                        Pay 1 EMI
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </AppShell>
   );

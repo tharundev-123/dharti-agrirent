@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 
 from database import get_db
+from routes.auth import login_required, roles_required
 
 fleet_bp = Blueprint("fleet", __name__)
 
@@ -8,6 +9,7 @@ ALLOWED_MACHINE_STATUSES = ("idle", "busy", "maintenance")
 
 
 @fleet_bp.route("/api/machines", methods=["GET"])
+@login_required
 def list_machines():
     """List machines with optional type and status filters."""
     machine_type = request.args.get("type", "").strip().lower()
@@ -40,6 +42,7 @@ def list_machines():
 
 
 @fleet_bp.route("/api/operators", methods=["GET"])
+@roles_required("admin")
 def list_operators():
     """List operators with optional active filter (1/0 or true/false)."""
     raw_active = request.args.get("active", "").strip().lower()

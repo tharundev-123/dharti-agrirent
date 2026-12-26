@@ -106,7 +106,8 @@ export function VoiceBookingPanel({ lang, onApply }: VoiceBookingPanelProps) {
     parsed.machineType !== null ||
     parsed.area !== null ||
     parsed.unit !== null ||
-    parsed.date !== null;
+    parsed.date !== null ||
+    Boolean(parsed.time);
 
   const startListening = () => {
     setMicError(null);

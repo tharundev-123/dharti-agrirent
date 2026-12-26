@@ -57,7 +57,8 @@ function BookingsContent() {
   const farmerParam = searchParams.get("farmer");
   const fieldParam = searchParams.get("field");
   const machineTypeParam = searchParams.get("machine_type");
-  const { state, notify } = useDharti();
+  const { state, authUser, notify } = useDharti();
+  const isFarmer = authUser?.role === "farmer";
   const lang = state.language;
 
   const [farmers, setFarmers] = useState<ApiFarmer[]>([]);
@@ -69,6 +70,18 @@ function BookingsContent() {
 
   // Booking wizard state
   const [step, setStep] = useState(0);
+  const visibleSteps = useMemo(() => (isFarmer ? [1, 2, 4, 5] : [0, 1, 2, 3, 4, 5]), [isFarmer]);
+  const [showAddField, setShowAddField] = useState(false);
+  const [newFieldAcres, setNewFieldAcres] = useState("");
+  const [newFieldCrop, setNewFieldCrop] = useState("Wheat");
+  const [newFieldNote, setNewFieldNote] = useState("");
+  const [addingField, setAddingField] = useState(false);
+
+  useEffect(() => {
+    if (isFarmer && (step === 0 || step === 3)) {
+      setStep(1);
+    }
+  }, [isFarmer, step]);
   const [farmerId, setFarmerId] = useState<number | null>(null);
   const [fieldId, setFieldId] = useState<number | null>(null);
   const [machineId, setMachineId] = useState<number | null>(null);
@@ -111,7 +124,7 @@ function BookingsContent() {
       const [farmersRes, machinesRes, operatorsRes, bookingsRes] = await Promise.all([
         api.getFarmers(),
         api.getMachines(),
-        api.getOperators(),
+        isFarmer ? Promise.resolve({ operators: [] }) : api.getOperators(),
         api.getBookings(),
       ]);
       setFarmers(farmersRes.farmers);
@@ -313,15 +326,29 @@ function BookingsContent() {
           applied.push(
             `${tr(lang, "Field", "खेत")}: ${matchedField.acres} ac (${matchedField.crop})`
           );
-        } else if (selectedField) {
+        } else {
+          // Smart pre-fill: jump to Field step and open "+ Add New Field" pre-filled (never auto-saves)
+          setNewFieldAcres(String(targetAcres));
+          if (parsed.crop) setNewFieldCrop(parsed.crop);
+          setShowAddField(true);
+          setStep(1);
           warnings.push(
             tr(
               lang,
-              `Input mentions ${targetAcres} ac, but selected saved field is ${selectedField.acres} ac. Please verify farmer/field.`,
-              `इनपुट में ${targetAcres} एकड़ है, पर चुना गया खेत ${selectedField.acres} एकड़ है। कृपया किसान/खेत जांचें।`
+              `No saved ${targetAcres} ac field found — opened "+ Add New Field" pre-filled with ${targetAcres} ac. Click Save Field to save it.`,
+              `${targetAcres} एकड़ का कोई खेत नहीं मिला — "${targetAcres} एकड़" भरकर नया खेत फ़ॉर्म खोल दिया गया है। सहेजने के लिए "खेत सहेजें" दबाएं।`
             )
           );
         }
+      }
+
+      if (parsed.time) {
+        setStartTime(parsed.time);
+        const [hh, mm] = parsed.time.split(":").map(Number);
+        const durationHrs = parsed.unit === "hour" && parsed.area ? Math.max(1, Math.round(parsed.area)) : 3;
+        const endHour = Math.min(23, (hh || 0) + durationHrs);
+        setEndTime(`${String(endHour).padStart(2, "0")}:${String(mm || 0).padStart(2, "0")}`);
+        applied.push(`${tr(lang, "Time", "समय")}: ${parsed.time}`);
       }
 
       if (parsed.unit === "hour" && parsed.area !== null) {
@@ -365,7 +392,7 @@ function BookingsContent() {
       return;
     }
 
-    if (!isDayRate && !operatorId) {
+    if (!isFarmer && !isDayRate && !operatorId) {
       setSubmitError({
         message: tr(
           lang,
@@ -387,7 +414,7 @@ function BookingsContent() {
         farmer_id: selectedFarmer.id,
         field_id: selectedField.id,
         machine_id: selectedMachine.id,
-        operator_id: operatorId ? Number(operatorId) : null,
+        operator_id: isFarmer ? null : operatorId ? Number(operatorId) : null,
         start_time: startIso,
         end_time: endIso,
         travel_minutes: travelNum,
@@ -602,15 +629,17 @@ function BookingsContent() {
       {/* Step Indicator */}
       <div className="dharti-card p-3 sm:p-4 mb-5 overflow-x-auto">
         <div className="flex items-center justify-between min-w-[480px] gap-2">
-          {STEP_LABELS.map(([en, hi], idx) => {
-            const active = idx === step;
-            const done = idx < step;
+          {visibleSteps.map((stepIdx, pos) => {
+            const [en, hi] = STEP_LABELS[stepIdx];
+            const active = stepIdx === step;
+            const currentPos = visibleSteps.indexOf(step);
+            const done = currentPos > pos;
             return (
               <button
                 key={en}
                 type="button"
                 onClick={() => {
-                  setStep(idx);
+                  setStep(stepIdx);
                   setSubmitError(null);
                 }}
                 className={`flex-1 flex flex-col items-center gap-1.5 py-2 px-2 rounded-xl transition-colors ${
@@ -626,7 +655,7 @@ function BookingsContent() {
                       : "bg-[#E4EBE5] text-[#414844]"
                   }`}
                 >
-                  {done ? <Check className="w-4 h-4" /> : idx + 1}
+                  {done ? <Check className="w-4 h-4" /> : pos + 1}
                 </span>
                 <span
                   className={`text-xs font-semibold ${
@@ -711,9 +740,110 @@ function BookingsContent() {
 
               {step === 1 && (
                 <div className="space-y-4">
-                  <h2 className="font-display font-bold text-lg text-[#101C2C]">
-                    {tr(lang, "Step 2: Select Saved Field", "चरण 2: सहेजा खेत चुनें")}
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display font-bold text-lg text-[#101C2C]">
+                      {isFarmer
+                        ? tr(lang, "Select Field / Land", "खेत / ज़मीन चुनें")
+                        : tr(lang, "Step 2: Select Saved Field", "चरण 2: सहेजा खेत चुनें")}
+                    </h2>
+                    {selectedFarmer && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAddField((v) => !v)}
+                        className="px-3 py-1.5 rounded-lg bg-[#E4F5E9] border border-[#B7DFC5] text-[#0D3727] text-xs font-semibold hover:bg-[#d3eedb]"
+                      >
+                        {showAddField
+                          ? tr(lang, "Cancel", "रद्द")
+                          : tr(lang, "+ Add New Field", "+ नया खेत जोड़ें")}
+                      </button>
+                    )}
+                  </div>
+
+                  {showAddField && selectedFarmer && (
+                    <div className="p-4 rounded-xl bg-[#F5F8F2] border border-[#B7DFC5] grid sm:grid-cols-3 gap-2.5 text-xs">
+                      <label className="space-y-1">
+                        <span className="font-semibold text-[#101C2C]">
+                          {tr(lang, "Acres *", "रकबा (एकड़) *")}
+                        </span>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0.1"
+                          value={newFieldAcres}
+                          onChange={(e) => setNewFieldAcres(e.target.value)}
+                          placeholder="3.5"
+                          className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-semibold text-[#101C2C]">
+                          {tr(lang, "Crop *", "फसल *")}
+                        </span>
+                        <input
+                          type="text"
+                          value={newFieldCrop}
+                          onChange={(e) => setNewFieldCrop(e.target.value)}
+                          placeholder="Wheat / Soybean"
+                          className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-semibold text-[#101C2C]">
+                          {tr(lang, "Location Note", "पता / पहचान")}
+                        </span>
+                        <input
+                          type="text"
+                          value={newFieldNote}
+                          onChange={(e) => setNewFieldNote(e.target.value)}
+                          placeholder={tr(lang, "Near canal", "नहर के पास")}
+                          className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                        />
+                      </label>
+                      <div className="sm:col-span-3 flex justify-end">
+                        <button
+                          type="button"
+                          disabled={addingField}
+                          onClick={async () => {
+                            const acresNum = Number(newFieldAcres);
+                            if (!Number.isFinite(acresNum) || acresNum <= 0 || !newFieldCrop.trim()) {
+                              notify(
+                                tr(lang, "Enter valid acres and crop.", "सही एकड़ और फसल दर्ज करें।"),
+                                "warning"
+                              );
+                              return;
+                            }
+                            setAddingField(true);
+                            try {
+                              const res = await api.createField({
+                                farmer_id: isFarmer ? undefined : selectedFarmer.id,
+                                acres: acresNum,
+                                crop: newFieldCrop.trim(),
+                                location_note: newFieldNote.trim() || null,
+                              });
+                              setNewFieldAcres("");
+                              setNewFieldNote("");
+                              setShowAddField(false);
+                              notify(tr(lang, "New field added!", "नया खेत जुड़ गया!"), "success");
+                              await fetchAll();
+                              setFieldId(res.field.id);
+                            } catch (err) {
+                              notify(
+                                err instanceof ApiError ? err.message : "Failed to add field.",
+                                "error"
+                              );
+                            } finally {
+                              setAddingField(false);
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-lg btn-dharti-primary font-semibold disabled:opacity-50"
+                        >
+                          {addingField
+                            ? tr(lang, "Saving...", "सहेजा जा रहा है...")
+                            : tr(lang, "Save Field", "खेत सहेजें")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {selectedFarmer && selectedFarmer.fields.length > 0 ? (
                     <div className="grid sm:grid-cols-2 gap-3">
                       {selectedFarmer.fields.map((fl) => {
@@ -828,43 +958,66 @@ function BookingsContent() {
               {step === 3 && (
                 <div className="space-y-4">
                   <h2 className="font-display font-bold text-lg text-[#101C2C]">
-                    {tr(lang, "Step 4: Select Operator", "चरण 4: ऑपरेटर चुनें")}
+                    {isFarmer
+                      ? tr(lang, "Step 4: Operator Assignment", "चरण 4: ऑपरेटर आवंटन")
+                      : tr(lang, "Step 4: Select Operator", "चरण 4: ऑपरेटर चुनें")}
                   </h2>
-                  <p className="text-xs text-[#414844]">
-                    {isDayRate
-                      ? tr(
+                  {isFarmer ? (
+                    <div className="p-4 rounded-xl bg-[#E4F5E9] border border-[#B7DFC5] text-xs sm:text-sm text-[#0D3727] space-y-1">
+                      <div className="font-semibold">
+                        {tr(
                           lang,
-                          "This is a day-rate tool (unit = day), so operator is optional.",
-                          "यह प्रतिदिन दर का उपकरण है, इसलिए ऑपरेटर वैकल्पिक है।"
-                        )
-                      : tr(
-                          lang,
-                          "Operator is required for hour- and acre-billed machines.",
-                          "प्रति घंटा या प्रति एकड़ मशीन के लिए ऑपरेटर चुनना अनिवार्य है।"
+                          "Operator will be assigned automatically.",
+                          "ऑपरेटर अपने-आप असाइन किया जाएगा।"
                         )}
-                  </p>
-                  <select
-                    value={operatorId}
-                    onChange={(e) => {
-                      setOperatorId(e.target.value);
-                      setSubmitError(null);
-                    }}
-                    className="w-full h-11 px-4 rounded-xl border border-[#C1C8C2] bg-white text-sm font-medium"
-                  >
-                    {isDayRate && (
-                      <option value="">
-                        {tr(lang, "No operator (self pickup tool)", "कोई ऑपरेटर नहीं (स्वयं ले जाएं)")}
-                      </option>
-                    )}
-                    {operators.map((op) => (
-                      <option key={op.id} value={String(op.id)} disabled={!op.active}>
-                        #{op.id} {op.name} ({op.phone}) —{" "}
-                        {op.active
-                          ? tr(lang, "Active", "सक्रिय")
-                          : tr(lang, "Inactive", "निष्क्रिय")}
-                      </option>
-                    ))}
-                  </select>
+                      </div>
+                      <p className="text-[#0D3727]/85">
+                        {tr(
+                          lang,
+                          "When you confirm this booking, Dharti will assign the first free active operator for your selected time slot. Just click Continue to Step 5.",
+                          "बुकिंग कन्फ़र्म करते ही सर्वर आपके समय के लिए पहला खाली ऑपरेटर अपने-आप चुन लेगा। कृपया चरण 5 पर आगे बढ़ें।"
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-xs text-[#414844]">
+                        {isDayRate
+                          ? tr(
+                              lang,
+                              "This is a day-rate tool (unit = day), so operator is optional.",
+                              "यह प्रतिदिन दर का उपकरण है, इसलिए ऑपरेटर वैकल्पिक है।"
+                            )
+                          : tr(
+                              lang,
+                              "Operator is required for hour- and acre-billed machines.",
+                              "प्रति घंटा या प्रति एकड़ मशीन के लिए ऑपरेटर चुनना अनिवार्य है।"
+                            )}
+                      </p>
+                      <select
+                        value={operatorId}
+                        onChange={(e) => {
+                          setOperatorId(e.target.value);
+                          setSubmitError(null);
+                        }}
+                        className="w-full h-11 px-4 rounded-xl border border-[#C1C8C2] bg-white text-sm font-medium"
+                      >
+                        {isDayRate && (
+                          <option value="">
+                            {tr(lang, "No operator (self pickup tool)", "कोई ऑपरेटर नहीं (स्वयं ले जाएं)")}
+                          </option>
+                        )}
+                        {operators.map((op) => (
+                          <option key={op.id} value={String(op.id)} disabled={!op.active}>
+                            #{op.id} {op.name} ({op.phone}) —{" "}
+                            {op.active
+                              ? tr(lang, "Active", "सक्रिय")
+                              : tr(lang, "Inactive", "निष्क्रिय")}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -1036,38 +1189,47 @@ function BookingsContent() {
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[#EEF2EF]">
-                <button
-                  type="button"
-                  disabled={step === 0}
-                  onClick={() => setStep((s) => Math.max(0, s - 1))}
-                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#C1C8C2] text-xs font-semibold disabled:opacity-40"
-                >
-                  <ArrowLeft className="w-4 h-4" /> {tr(lang, "Previous", "पिछला")}
-                </button>
-                {step < STEP_LABELS.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setStep((s) => Math.min(STEP_LABELS.length - 1, s + 1))}
-                    className="inline-flex items-center gap-1.5 h-10 px-5 rounded-xl btn-dharti-primary text-xs font-semibold"
-                  >
-                    {tr(lang, `Continue to Step ${step + 2}`, `चरण ${step + 2} पर जाएं`)}{" "}
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleConfirmBooking}
-                    disabled={submitting}
-                    className="inline-flex items-center gap-1.5 h-10 px-5 rounded-xl btn-dharti-primary text-xs font-semibold disabled:opacity-50"
-                  >
-                    {submitting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Send className="w-4 h-4" />
-                    )}
-                    {tr(lang, "Confirm Booking", "बुकिंग पक्की करें")}
-                  </button>
-                )}
+                {(() => {
+                  const pos = Math.max(0, visibleSteps.indexOf(step));
+                  const prevStep = pos > 0 ? visibleSteps[pos - 1] : null;
+                  const nextStep = pos < visibleSteps.length - 1 ? visibleSteps[pos + 1] : null;
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        disabled={prevStep === null}
+                        onClick={() => prevStep !== null && setStep(prevStep)}
+                        className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#C1C8C2] text-xs font-semibold disabled:opacity-40"
+                      >
+                        <ArrowLeft className="w-4 h-4" /> {tr(lang, "Previous", "पिछला")}
+                      </button>
+                      {nextStep !== null ? (
+                        <button
+                          type="button"
+                          onClick={() => setStep(nextStep)}
+                          className="inline-flex items-center gap-1.5 h-10 px-5 rounded-xl btn-dharti-primary text-xs font-semibold"
+                        >
+                          {tr(lang, "Continue", "आगे बढ़ें")}{" "}
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleConfirmBooking}
+                          disabled={submitting}
+                          className="inline-flex items-center gap-1.5 h-10 px-5 rounded-xl btn-dharti-primary text-xs font-semibold disabled:opacity-50"
+                        >
+                          {submitting ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Send className="w-4 h-4" />
+                          )}
+                          {tr(lang, "Confirm Booking", "बुकिंग पक्की करें")}
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </>
           )}
