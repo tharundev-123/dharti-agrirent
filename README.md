@@ -1,60 +1,226 @@
-# Dharti Agri Rentals — Base App, Database & Owner Dashboard
+# Dharti Agri Rentals
 
-A simple Flask + SQLite + plain HTML/CSS/JS management backend for **Dharti Agri Rentals** (Indore region). No frameworks, paid services, or API keys required.
+A web platform that replaces phone calls and paper notebooks for a farm machine rental business near Indore.
 
-## Files
+---
 
-- `app.py` — Main Flask app. Registers the empty `bookings_bp` blueprint from `routes/bookings.py`, serves the owner dashboard at `/`, and exposes `GET /api/dashboard?period=today|week|season`.
-- `routes/__init__.py` — Marks `routes/` as a Python package.
-- `routes/bookings.py` — Empty blueprint placeholder for booking routes (to be added by teammate).
-- `database.py` — SQLite connection helper (`get_db()` with foreign keys enabled) and `init_db()` schema creation.
-- `seed.py` — Loads realistic sample data (Indore-area villages, farmers, fields, 8 tractors, 5 seed drills, 2 harvesters, 2 straw reapers, 3 small tools, 10 operators, completed jobs, bills, part payments, diesel logs, tool checkouts, and maintenance).
-- `templates/dashboard.html`, `static/style.css`, `static/dashboard.js` — Plain HTML/CSS/JS owner dashboard.
-- `.gitignore` — Ignores `.env`, `*.db`, `__pycache__/`, etc.
+## 1. The Problem
 
-## Rental Rates (No GST)
+Small farmers near Indore hire tractors, seed drills, harvesters, and small tools for soybean and wheat farming.
 
-- **Tractor (with rotavator):** Rs 1000 / hour
-- **Seed drill:** Rs 900 / acre
-- **Harvester:** Rs 2000 / acre
-- **Straw reaper:** Rs 1000 / hour
-- **Small tools:** Rs 300 / day
+Today, the business runs on phone calls, missed calls, WhatsApp voice notes, and a paper *khata* (credit book).
 
-## How to Run
+- Booking requests get forgotten during peak sowing days.
+- The same machine can be promised to two farmers at once.
+- Farmers and operators argue over hours worked or field size.
+- The owner cannot clearly see income, diesel cost, idle machines, or village dues.
 
-1. Install Flask (if not already installed):
-   ```powershell
-   pip install flask
-   ```
-2. Create and seed the database (`dharti.db`):
-   ```powershell
-   python seed.py
-   ```
-3. Start the app:
-   ```powershell
-   python app.py
-   ```
-4. Open the dashboard in your browser:
-   - Owner Dashboard: `http://127.0.0.1:5000/`
-   - Dashboard API:
-     - `http://127.0.0.1:5000/api/dashboard?period=today`
-     - `http://127.0.0.1:5000/api/dashboard?period=week`
-     - `http://127.0.0.1:5000/api/dashboard?period=season`
+---
 
-## Database Tables
+## 2. Our Solution & Main Features
 
-All foreign keys are enforced via `PRAGMA foreign_keys = ON`.
+Dharti Agri Rentals puts farmers, machines, bookings, job logs, bills, payments, and owner reports in one simple app connected to a live SQLite database.
 
-| Table | Purpose |
+**Features that work today (connected to Flask + SQLite):**
+
+- **Farmers & Fields (`/farmers`):** Save a farmer once with their village and field size in acres. Returning farmers do not repeat details.
+- **Voice or Typed Booking Helper (`/bookings`):** Speak or type a request in Hindi or English to pre-fill the booking form. You always review and confirm before saving. *(Rule-based text parser — not AI.)*
+- **Conflict-Free Bookings (`/bookings`):** Checks both machine and operator schedules with a default 30-minute travel buffer between jobs. Blocks double-bookings and machines under maintenance.
+- **Operator Job Log & Photo (`/operator`):** Record start/end hour meter readings or acres covered, upload a field/meter photo, and tick "Farmer confirms." Automatically creates an unpaid bill with **0% GST**.
+- **Billing & Partial Payments (`/billing`):** View each bill, record cash, UPI, or bank payments, block overpayments, and update status from `unpaid` → `partial` → `paid`.
+- **Owner Dashboard (`/dashboard` and Flask `/`):** View **Today**, **This Week**, or **Season** income, diesel cost, net profit, busy vs idle vs maintenance machines, and dues by village.
+
+**Rental rates (no GST):**
+
+- Tractor + Rotavator: Rs 1,000 / hour
+- Seed Drill: Rs 900 / acre
+- Combine Harvester: Rs 2,000 / acre
+- Straw Reaper: Rs 1,000 / hour
+- Small Tools: Rs 300 / day
+
+---
+
+## 3. How It Works
+
+```text
+Voice / Typed Request  (Hindi or English, rule-based pre-fill)
+        │
+        ▼
+    Booking            (checks machine, operator & 30-min travel buffer)
+        │
+        ▼
+    Job Log            (hour meter / acres + optional photo + farmer confirm)
+        │
+        ▼
+     Bill              (auto-created from machine rate, 0% GST)
+        │
+        ▼
+    Payment            (cash / UPI / bank, partial or full)
+        │
+        ▼
+   Dashboard           (Today / Week / Season: profit, fleet & village dues)
+```
+
+---
+
+## 4. Tech Stack
+
+- **Backend:** Python 3, Flask, SQLite (no paid APIs or API keys)
+- **Frontend:** Next.js 15, React, TypeScript, Tailwind CSS (in `frontend_ashish/`)
+- **Voice Input:** Browser Web Speech API + rule-based parser (`frontend_ashish/src/lib/voiceParser.ts`)
+- **Simple Backup Dashboard:** Plain HTML, CSS, and JavaScript served directly by Flask at `/`
+
+---
+
+## 5. Setup & Run Steps
+
+You need **Python 3** and **Node.js (npm)** installed. Run the backend and frontend in **two separate terminals**.
+
+> **Warning:** `seed.py` deletes existing rows and loads sample data. **Do not rerun `python seed.py` over records you want to keep.**
+
+### Windows (PowerShell)
+
+**Terminal 1 — Backend (Flask, port 5000):**
+
+```powershell
+pip install flask
+python seed.py    # Run once to create sample data in dharti.db
+python app.py
+```
+
+**Terminal 2 — Frontend (Next.js, port 3000):**
+
+```powershell
+cd frontend_ashish
+npm install
+npm run dev
+```
+
+### Mac (Terminal)
+
+**Terminal 1 — Backend (Flask, port 5000):**
+
+```bash
+pip3 install flask
+python3 seed.py   # Run once to create sample data in dharti.db
+python3 app.py
+```
+
+**Terminal 2 — Frontend (Next.js, port 3000):**
+
+```bash
+cd frontend_ashish
+npm install
+npm run dev
+```
+
+### URLs to Open
+
+- **Main App (Next.js):** `http://127.0.0.1:3000`
+- **Owner Dashboard (Next.js):** `http://127.0.0.1:3000/dashboard`
+- **Simple Dashboard (Flask):** `http://127.0.0.1:5000/`
+- **Dashboard JSON API:** `http://127.0.0.1:5000/api/dashboard?period=season`
+
+Next.js automatically forwards `/api/*` and `/uploads/*` requests to Flask on port `5000`.
+
+---
+
+## 6. 3-Minute Demo Walkthrough
+
+1. **Owner Dashboard (30 sec):** Open `/dashboard`. Switch between **Today**, **This Week**, and **Season** to show income, diesel cost, busy vs idle machines, and dues by village.
+2. **Add a Farmer (20 sec):** Open `/farmers`. Add a new farmer with a village and field size in acres. Show that it stays after refreshing the page.
+3. **Voice or Typed Booking (45 sec):** Open `/bookings`. In the Voice Booking panel, click the mic (Chrome) or type one of these sample requests:
+   - **Hindi:** `कल 4 एकड़ सीड ड्रिल चाहिए`
+   - **Hindi (bigha — asks you to confirm acres):** `कल 5 बीघा रोटावेटर चाहिए`
+   - **English:** `Tomorrow 3 acres seed drill`
+   - **English:** `Today 2 hours rotavator`
+   Show how the form pre-fills without saving automatically. Pick the farmer, field, machine, and operator, then confirm the booking.
+4. **Conflict Check (20 sec):** Try booking the same machine at the same time (or within 30 minutes). Show the conflict error (`409`).
+5. **Operator Job Log & Auto-Bill (30 sec):** Open `/operator`. Select the booking, enter hour meter readings or acres, attach a photo (optional), tick "Farmer confirms," and submit. An unpaid bill with **0% GST** is created.
+6. **Partial Payment (15 sec):** Open `/billing`. Open the new bill, record a partial cash/UPI payment, and show the status update to `partial` and the updated balance due.
+
+---
+
+## 7. Project Folder Structure
+
+```text
+dharti-agrirent/
+├── app.py                   # Flask entry point, registers routes, serves / & /api/dashboard
+├── database.py              # SQLite helper (get_db, init_db) with foreign keys enabled
+├── seed.py                  # Loads sample Indore-area data (do not rerun over real data)
+├── routes/
+│   ├── farmers.py           # GET/POST /api/farmers
+│   ├── fleet.py             # GET /api/machines, GET /api/operators
+│   ├── bookings.py          # GET/POST /api/bookings (conflict + travel buffer checks)
+│   ├── jobs.py              # POST /api/jobs/<booking_id>/log, GET /uploads/<filename>
+│   └── bills.py             # GET /api/bills, GET /api/bills/<id>, POST /api/payments
+├── templates/dashboard.html # Plain HTML dashboard served by Flask at /
+├── static/                  # Plain CSS and JS for Flask dashboard
+├── uploads/                 # Uploaded job photos (created automatically, gitignored)
+├── frontend_ashish/         # Next.js web app (port 3000)
+│   └── src/
+│       ├── app/             # Live pages: dashboard, farmers, bookings, operator, billing
+│       ├── components/      # AppShell, VoiceBookingPanel, badges, shared layout
+│       └── lib/             # Typed API client (api.ts) and rule-based voiceParser.ts
+├── README.md                # This file
+└── HANDOFF.md               # Detailed technical handoff notes
+```
+
+---
+
+## 8. API Table
+
+| Method & Endpoint | What It Does |
 | --- | --- |
-| `farmers` | Farmer details (`name`, `phone`, `village`, `created_at`). |
-| `fields` | Farm plots linked to a farmer (`acres`, `crop`, `location_note`). |
-| `machines` | Fleet items (`name`, `type`, `rate`, `unit`, `status`: `idle` / `busy` / `maintenance`). |
-| `operators` | Machine operators (`name`, `phone`, `license_no`, `active`). |
-| `bookings` | Scheduled machine rentals linking farmer, field, machine, and operator (`start_time`, `end_time`, `status`). |
-| `job_logs` | Actual work completed per booking (`work_date`, `hours_used`, `acres_covered`, `notes`). |
-| `bills` | Amount billed per booking and farmer (`bill_date`, `amount`, `status`: `unpaid` / `partial` / `paid`). No GST. |
-| `payments` | Payments recorded against a bill (`payment_date`, `amount`, `mode`: `cash` / `upi` / `bank`). |
-| `diesel_logs` | Diesel refills and running cost per machine (`log_date`, `litres`, `cost`, `notes`). |
-| `tool_checkouts` | Daily small-tool rentals (`machine_id`, `farmer_id`, `checkout_date`, `return_date`, `daily_rate`, `status`). |
-| `maintenance` | Repair/service records per machine (`service_date`, `description`, `cost`, `status`). |
+| `GET /` | Serves the simple Flask HTML owner dashboard. |
+| `GET /api/dashboard?period=today\|week\|season` | Returns income, diesel cost, profit per machine, busy/idle/maintenance counts, and dues by village. |
+| `GET /api/farmers?village=` | Lists all farmers with their saved fields. |
+| `POST /api/farmers` | Creates a farmer and their first field in one transaction. |
+| `GET /api/machines?type=&status=` | Lists machines with rates, units, and status. |
+| `GET /api/operators?active=` | Lists operators and active status. |
+| `GET /api/bookings` | Lists bookings (filters: `status`, `machine_id`, `operator_id`, `farmer_id`, `date`). |
+| `POST /api/bookings` | Creates a booking. Blocks overlaps within 30 min travel buffer (`409`). |
+| `POST /api/jobs/<booking_id>/log` | Logs meter readings/acres + optional photo, marks booking `completed`, creates an unpaid bill (0% GST). |
+| `GET /uploads/<filename>` | Serves an uploaded job photo safely from `uploads/`. |
+| `GET /api/bills` | Lists bills with `total_paid`, `balance_due`, and `gst: 0`. |
+| `GET /api/bills/<bill_id>` | Returns full bill details, job log, and payment history. |
+| `POST /api/payments` | Records a `cash`, `upi`, or `bank` payment and updates bill status. |
+
+---
+
+## 9. Common Errors & Fixes
+
+- **"Cannot reach the Flask server" in the browser:** Make sure Terminal 1 is running `python app.py` (or `python3 app.py`) on port `5000`.
+- **`ModuleNotFoundError: No module named 'flask'`:** Run `pip install flask` (Windows) or `pip3 install flask` (Mac) using the same Python you use to run `app.py`.
+- **Voice mic button does not work:** Use **Google Chrome** on desktop. If a browser blocks the mic, type the sentence in the text box right below it.
+- **Port 5000 or 3000 already in use:** Stop the old terminal with `Ctrl+C`, then start the server again.
+- **`409 Conflict` when booking:** Another booking overlaps that machine or operator, including the 30-minute travel buffer. Pick a different time, machine, or operator.
+- **No sample data appears:** Run `python seed.py` once (only on a fresh database).
+
+---
+
+## 10. Limitations & Future Work
+
+**Honest current limitations:**
+
+- **Voice parsing is rule-based, not AI.** Unusual sentences may miss a field and need manual selection.
+- **Microphone input works best in Chrome.** Other browsers may not support Web Speech API.
+- **No real backend login or authentication.** The Sign In/Register screens are browser-only demo UI.
+- **No real SMS or WhatsApp sending.** Hindi confirmation messages are generated as preview text you can copy.
+- **No missed-call or WhatsApp webhook.** Requests are entered on the website or via the browser voice/text panel.
+- **Operator pay uses an assumed rate** (not linked to payroll or bank payouts). Diesel refills, small tool deposits/late fees, maintenance schedules, straw reaper follow-up booking, and offline sync are either planned or currently only browser demo screens — not yet wired to SQLite on `main`.
+
+**Future work:**
+
+- Connect diesel logging, operator hours/pay, and straw reaper follow-up buttons to SQLite (being prepared on feature branches).
+- Connect small tool checkouts (`₹1,000` deposit, damage/late fees) and maintenance/spare parts to Flask APIs.
+- Add real login, SMS/WhatsApp reminders, and offline-first sync.
+
+---
+
+## 11. Team
+
+- **Tharun** — Lead, database, integration
+- **Saim** — Backend
+- **Ashish** — Frontend
+- **Amaan** — Voice, presentation
