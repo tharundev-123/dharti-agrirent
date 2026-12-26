@@ -307,16 +307,10 @@ export default function LandingPage() {
               </button>
             </div>
             <Link
-              href="/login"
-              className="hidden sm:inline-flex items-center h-9 px-4 rounded-full btn-dharti-glass text-xs font-semibold"
-            >
-              {tr(lang, "Sign In", "लॉगिन")}
-            </Link>
-            <Link
-              href="/register"
+              href="/dashboard"
               className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full btn-dharti-primary text-xs font-semibold"
             >
-              {tr(lang, "Register", "रजिस्टर")}
+              {tr(lang, "Open Dashboard", "डैशबोर्ड खोलें")}
               <ArrowRight className="w-3.5 h-3.5 text-[#B7F34A]" />
             </Link>
           </div>
@@ -710,21 +704,18 @@ export default function LandingPage() {
             <p className="text-sm text-[#D4E7DB]">
               {tr(
                 lang,
-                "Create your account or jump straight into the live Indore demo dashboard — no setup required.",
-                "अपना खाता बनाएं या सीधे लाइव इंदौर डेमो डैशबोर्ड खोलें — कोई सेटअप नहीं चाहिए।"
+                "Jump straight into the live Indore owner dashboard — no login required.",
+                "सीधे लाइव इंदौर मालिक डैशबोर्ड खोलें — किसी लॉगिन की ज़रूरत नहीं।"
               )}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <Link href="/register" className="inline-flex items-center gap-2 h-12 px-7 rounded-2xl btn-dharti-lime text-sm font-bold">
-              {tr(lang, "Create Free Account", "मुफ़्त खाता बनाएं")}
-              <ArrowRight className="w-4 h-4" />
-            </Link>
             <Link
               href="/dashboard"
-              className="inline-flex items-center gap-2 h-12 px-6 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold backdrop-blur-xs transition-all"
+              className="inline-flex items-center gap-2 h-12 px-7 rounded-2xl btn-dharti-lime text-sm font-bold"
             >
-              {tr(lang, "Explore Demo", "डेमो देखें")}
+              {tr(lang, "Open Dashboard", "डैशबोर्ड खोलें")}
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
@@ -736,11 +727,10 @@ export default function LandingPage() {
           <DhartiLogo variant="dark-surface" size="sm" />
           <div className="flex flex-wrap justify-center gap-5 text-xs font-medium text-[#D4E7DB]">
             <Link href="/dashboard" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Dashboard", "डैशबोर्ड")}</Link>
+            <Link href="/farmers" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Farmers", "किसान")}</Link>
             <Link href="/bookings" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Bookings", "बुकिंग")}</Link>
-            <Link href="/equipment" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Fleet", "मशीनरी")}</Link>
+            <Link href="/operator" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Operator", "ऑपरेटर")}</Link>
             <Link href="/billing" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Billing", "बिलिंग")}</Link>
-            <Link href="/login" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Sign In", "लॉगिन")}</Link>
-            <Link href="/register" className="hover:text-[#B7F34A] transition-colors">{tr(lang, "Register", "रजिस्टर")}</Link>
           </div>
           <div className="text-[11px] text-[#C0EDD4]">
             {tr(lang, "Indore, MP • GST Notif. 12/2017-CT Exempt", "इंदौर, म.प्र. • GST अधिसूचना 12/2017 कर-मुक्त")}

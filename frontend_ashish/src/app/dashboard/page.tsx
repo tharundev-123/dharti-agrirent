@@ -546,7 +546,16 @@ export default function DashboardPage() {
                   </Link>
                 </div>
                 <div className="space-y-2.5">
-                  {bookings.slice(0, 6).map((b) => (
+                  {bookings.length === 0 ? (
+                    <div className="p-4 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5] text-xs text-[#414844] text-center">
+                      {tr(
+                        lang,
+                        "No bookings yet. Create your first booking.",
+                        "अभी कोई बुकिंग नहीं है। अपनी पहली बुकिंग बनाएं।"
+                      )}
+                    </div>
+                  ) : (
+                    bookings.slice(0, 6).map((b) => (
                     <div
                       key={b.id}
                       className="p-3 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5] flex items-center justify-between gap-2"
@@ -575,7 +584,8 @@ export default function DashboardPage() {
                         {formatBookingStatusLabel(b.status, lang)}
                       </StatusBadge>
                     </div>
-                  ))}
+                  ))
+                  )}
                 </div>
               </div>
             </div>

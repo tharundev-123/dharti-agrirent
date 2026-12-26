@@ -569,7 +569,15 @@ function BillingContent() {
         </div>
       ) : (
         <div className="dharti-card p-10 text-center text-sm text-[#414844]">
-          {tr(lang, "No bills found.", "कोई बिल नहीं मिला।")}
+          {tr(
+            lang,
+            bills.length === 0
+              ? "No bills yet. Complete a job log to generate your first bill."
+              : "No bills found.",
+            bills.length === 0
+              ? "अभी कोई बिल नहीं है। पहला बिल बनाने के लिए कार्य लॉग जमा करें।"
+              : "कोई बिल नहीं मिला।"
+          )}
         </div>
       )}
     </AppShell>
