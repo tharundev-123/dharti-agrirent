@@ -1,0 +1,175 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f4f6f2;
+  color: #1f2a1d;
+}
+
+.topbar {
+  background: #2e5d34;
+  color: #fff;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.period-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.period-buttons button {
+  padding: 8px 14px;
+  border: 1px solid #d9e8d8;
+  background: transparent;
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.period-buttons button.active,
+.period-buttons button:hover {
+  background: #fff;
+  color: #2e5d34;
+}
+
+.container {
+  max-width: 1120px;
+  margin: 20px auto;
+  padding: 0 16px 32px;
+}
+
+.date-range {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #4f5f4d;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #dce3da;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.card .label {
+  display: block;
+  font-size: 12px;
+  color: #5b6959;
+  margin-bottom: 6px;
+}
+
+.card strong {
+  font-size: 20px;
+}
+
+.grid-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 780px) {
+  .grid-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #dce3da;
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #2e5d34;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th, td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #e6ebe4;
+}
+
+th.num, td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: capitalize;
+}
+
+.badge.busy {
+  background: #fde7c7;
+  color: #8a4b00;
+}
+
+.badge.idle {
+  background: #dff3e1;
+  color: #1f5c28;
+}
+
+.badge.maintenance {
+  background: #f9d6d5;
+  color: #8b1e1b;
+}
+
+.status-group h3 {
+  margin: 10px 0 4px;
+  font-size: 14px;
+}
+
+.status-group ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: #394637;
+}
+
+.dues-high {
+  color: #a12622;
+  font-weight: bold;
+}
