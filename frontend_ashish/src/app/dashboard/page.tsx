@@ -589,6 +589,84 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
+
+            {/* Operator Hours & Pay (assumed hourly rate) */}
+            <div className="dharti-card p-4 sm:p-5 mt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h2 className="font-display font-semibold text-base text-[#101C2C]">
+                    {tr(lang, "Operator Hours & Pay", "ऑपरेटर घंटे और भुगतान")}
+                  </h2>
+                  <p className="text-xs text-[#414844]">
+                    {tr(
+                      lang,
+                      `Total job_logs.hours_used × ${formatINR(data.operator_hourly_rate)}/hr (assumed rate)`,
+                      `कुल कार्य घंटे × ${formatINR(data.operator_hourly_rate)}/घंटा (अनुमानित दर)`
+                    )}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="text-[11px] font-semibold text-[#414844]">
+                    {tr(lang, "Total Pay (Assumed Rate)", "कुल भुगतान (अनुमानित)")}
+                  </div>
+                  <div className="font-display font-bold text-lg text-[#123B2A] tabular-nums">
+                    {formatINR(summary?.total_operator_pay || 0)}
+                  </div>
+                </div>
+              </div>
+
+              {(summary?.zero_hour_jobs_count || 0) > 0 && (
+                <div className="mb-3 p-2.5 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/30 text-[#92400E] text-xs font-medium">
+                  {tr(
+                    lang,
+                    `Note: ${summary?.zero_hour_jobs_count} job(s) in this period have 0 hours logged (acre/day jobs) and show Rs 0 pay.`,
+                    `नोट: इस अवधि में ${summary?.zero_hour_jobs_count} कार्य 0 घंटों के साथ दर्ज हैं (एकड़/दिन आधारित) इसलिए उनका भुगतान ₹0 दिख रहा है।`
+                  )}
+                </div>
+              )}
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E4EBE5] text-left text-[#414844]">
+                      <th className="py-2 px-3">{tr(lang, "Operator", "ऑपरेटर")}</th>
+                      <th className="py-2 px-3 text-right">{tr(lang, "Jobs", "कार्य")}</th>
+                      <th className="py-2 px-3 text-right">{tr(lang, "Hours", "घंटे")}</th>
+                      <th className="py-2 px-3 text-right">
+                        {tr(lang, "Rate (assumed)", "दर (अनुमानित)")}
+                      </th>
+                      <th className="py-2 px-3 text-right">{tr(lang, "Pay", "भुगतान")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EEF2EF]">
+                    {(data.operator_pay || []).map((op) => (
+                      <tr key={op.id} className="hover:bg-[#F9FBF9]">
+                        <td className="py-2.5 px-3">
+                          <div className="font-semibold text-[#101C2C]">{op.name}</div>
+                          {op.zero_hour_jobs > 0 && (
+                            <div className="text-[10px] text-[#92400E]">
+                              {tr(
+                                lang,
+                                `${op.zero_hour_jobs} zero-hour job(s) (acre/day)`,
+                                `${op.zero_hour_jobs} शून्य-घंटे कार्य (एकड़/दिन)`
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right tabular-nums">{op.total_jobs}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums">{op.total_hours}</td>
+                        <td className="py-2.5 px-3 text-right tabular-nums text-[#414844]">
+                          {formatINR(op.hourly_rate)}/hr
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-bold tabular-nums text-[#006C49]">
+                          {formatINR(op.pay)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </>
         )
       )}

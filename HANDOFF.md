@@ -6,7 +6,8 @@ A simple Flask + SQLite + plain HTML/CSS/JS backend and owner dashboard for **Dh
 
 ## 1. How to Run
 
-1. Make sure Python 3 and Flask are installed:
+### Backend (Flask + SQLite — Port 5000)
+1. Install Flask (if needed):
    ```powershell
    pip install flask
    ```
@@ -14,13 +15,22 @@ A simple Flask + SQLite + plain HTML/CSS/JS backend and owner dashboard for **Dh
    ```powershell
    python seed.py
    ```
-3. Start the Flask app:
+3. Start Flask:
    ```powershell
    python app.py
    ```
-4. Open in your browser:
-   - Owner Dashboard: `http://127.0.0.1:5000/`
+   - API & simple dashboard: `http://127.0.0.1:5000/`
    - Dashboard API: `http://127.0.0.1:5000/api/dashboard?period=season`
+
+### Frontend (Next.js — Port 3000)
+Open a second terminal:
+```powershell
+cd frontend_ashish
+npm install
+npm run dev
+```
+- Open `http://127.0.0.1:3000/` in your browser.
+- `frontend_ashish/next.config.ts` proxies `/api/*` and `/uploads/*` to Flask (`http://127.0.0.1:5000`).
 
 *(Note: `app.py` automatically runs `init_db()` on startup, so tables are always created even if `dharti.db` is missing. Run `python seed.py` whenever you want to reset and reload sample data.)*
 
@@ -122,7 +132,9 @@ Database file defaults to `dharti.db` (overridable via `DHARTI_DB_PATH`).
 | Method & Path | Params / Body | Status Codes | Description |
 | --- | --- | --- | --- |
 | `GET /` | — | `200` | Renders the HTML owner dashboard page. |
-| `GET /api/dashboard` | `?period=today\|week\|season` (default: `season`) | `200`, `400` | Returns summary totals, `machines`, `fleet_status`, and `dues_by_village`. |
+| `GET /api/dashboard` | `?period=today\|week\|season` (default: `season`) | `200`, `400` | Returns summary totals, `machines`, `fleet_status`, `dues_by_village`, `operator_hourly_rate` (`150`, assumed), and `operator_pay` (total `job_logs.hours_used`, `zero_hour_jobs`, `pay`). |
+| `POST /api/diesel` | JSON: `{ machine_id, booking_id?, log_date?, litres, cost, note? }` | `201`, `400`, `404` | Logs a diesel refill (`booking_id` + `note` stored as JSON in `diesel_logs.notes`; no schema change). Included in `/api/dashboard` diesel cost. |
+| `GET /api/diesel` | `?machine_id=`, `?booking_id=` | `200`, `400` | Lists diesel refills with unpacked `booking_id` and `note`. |
 | `GET /api/farmers` | `?village=` | `200` | Lists all farmers with nested `fields` arrays. |
 | `POST /api/farmers` | JSON: `{ name, phone, village, field: { acres, crop, location_note? } }` | `201`, `400` | Creates a farmer and their first field in one transaction. |
 | `GET /api/machines` | `?type=`, `?status=idle\|busy\|maintenance` | `200`, `400` | Lists machines with rates, units, and status. |
@@ -139,3 +151,6 @@ Database file defaults to `dharti.db` (overridable via `DHARTI_DB_PATH`).
 - **Travel time:** Enforced in `routes/bookings.py` with `DEFAULT_TRAVEL_MINUTES = 30` (override per request with `travel_minutes`).
 - **Hour meters & photo path:** Stored as a JSON string in `job_logs.notes` (`{"start_hour_meter": ..., "end_hour_meter": ..., "photo_path": ..., "note": ...}`). `GET /api/bills/<bill_id>` handles both this JSON format and legacy plain-text seeded notes.
 - **Rates & GST:** All bill amounts are computed directly from `machines.rate` and `machines.unit` (`hour` → `hours_used * rate`, `acre` → `acres_covered * rate`, `day` → `days * rate`). `gst` is always `0`.
+- **Diesel booking link:** Stored as JSON inside `diesel_logs.notes` (`{"booking_id": ..., "note": ...}`) with **no schema change**. `GET /api/diesel` handles both JSON and legacy plain-text seeded notes.
+- **Operator pay (assumed rate):** `OPERATOR_HOURLY_RATE = 150` (Rs/hour) in `app.py`. Computed as `SUM(job_logs.hours_used) * OPERATOR_HOURLY_RATE` per operator. Acre/day jobs logged with `0` hours appear in `zero_hour_jobs` and show Rs 0 pay.
+- **Harvester follow-up:** After logging a harvester job on `/operator`, a **Book straw reaper** button links to `/bookings?farmer=<id>&field=<id>&machine_type=straw_reaper` to pre-fill the form (never auto-books).

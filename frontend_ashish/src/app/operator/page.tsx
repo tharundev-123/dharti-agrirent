@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ReceiptIndianRupee,
   CalendarCheck,
+  Fuel,
   PenTool,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { formatINR, tr } from "@/lib/i18n";
 import {
   api,
   ApiBooking,
+  ApiDieselLog,
   ApiError,
   ApiJobLogResponse,
   ApiOperator,
@@ -59,6 +61,20 @@ function OperatorJobLogContent() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<ApiJobLogResponse | null>(null);
+  const [loggedMeta, setLoggedMeta] = useState<{
+    farmerId: number;
+    fieldId: number;
+    machineType: string;
+  } | null>(null);
+
+  // Diesel log state (linked to selected booking & machine)
+  const [dieselLitres, setDieselLitres] = useState<string>("");
+  const [dieselCost, setDieselCost] = useState<string>("");
+  const [dieselDate, setDieselDate] = useState<string>(getTodayIso);
+  const [dieselNote, setDieselNote] = useState<string>("");
+  const [dieselLogs, setDieselLogs] = useState<ApiDieselLog[]>([]);
+  const [dieselSaving, setDieselSaving] = useState(false);
+  const [dieselError, setDieselError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -115,6 +131,69 @@ function OperatorJobLogContent() {
     () => bookings.find((b) => b.id === selectedBookingId) || null,
     [bookings, selectedBookingId]
   );
+
+  const fetchDieselLogs = useCallback(async (machineId?: number) => {
+    try {
+      const res = await api.getDieselLogs(machineId ? { machine_id: machineId } : undefined);
+      setDieselLogs(res.diesel_logs.slice(0, 5));
+    } catch {
+      setDieselLogs([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedBooking) {
+      fetchDieselLogs(selectedBooking.machine_id);
+    } else {
+      setDieselLogs([]);
+    }
+  }, [selectedBooking, fetchDieselLogs]);
+
+  const handleDieselSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDieselError(null);
+    if (!selectedBooking) {
+      setDieselError(tr(lang, "Select a booking first.", "पहले एक बुकिंग चुनें।"));
+      return;
+    }
+    const litresNum = Number(dieselLitres);
+    const costNum = Number(dieselCost);
+    if (!Number.isFinite(litresNum) || litresNum <= 0 || !Number.isFinite(costNum) || costNum <= 0) {
+      setDieselError(
+        tr(lang, "Enter valid positive litres and cost.", "सही लीटर और लागत दर्ज करें।")
+      );
+      return;
+    }
+    setDieselSaving(true);
+    try {
+      await api.createDieselLog({
+        machine_id: selectedBooking.machine_id,
+        booking_id: selectedBooking.id,
+        log_date: dieselDate,
+        litres: litresNum,
+        cost: costNum,
+        note: dieselNote.trim() || null,
+      });
+      setDieselLitres("");
+      setDieselCost("");
+      setDieselNote("");
+      notify(
+        tr(
+          lang,
+          `Diesel logged (${litresNum}L, ${formatINR(costNum)}) for ${selectedBooking.machine_name}.`,
+          `${selectedBooking.machine_name} के लिए डीजल (${litresNum}L, ${formatINR(costNum)}) दर्ज हो गया।`
+        ),
+        "success"
+      );
+      await fetchDieselLogs(selectedBooking.machine_id);
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : "Failed to save diesel log.";
+      setDieselError(msg);
+      notify(msg, "error");
+    } finally {
+      setDieselSaving(false);
+    }
+  };
 
   const handleSelectBooking = (id: number) => {
     setSelectedBookingId(id);
@@ -211,6 +290,11 @@ function OperatorJobLogContent() {
     try {
       const res = await api.logJob(selectedBooking.id, fd);
       setResult(res);
+      setLoggedMeta({
+        farmerId: selectedBooking.farmer_id,
+        fieldId: selectedBooking.field_id,
+        machineType: selectedBooking.machine_type,
+      });
       setPhotoFile(null);
       setNotes("");
       setFarmerConfirms(false);
@@ -320,6 +404,15 @@ function OperatorJobLogContent() {
               <ReceiptIndianRupee className="w-4 h-4 text-[#B7F34A]" />
               {tr(lang, `View Bill #${result.bill.id} & Collect Payment`, `बिल #${result.bill.id} देखें`)}
             </Link>
+            {loggedMeta && loggedMeta.machineType.toLowerCase().includes("harvester") && (
+              <Link
+                href={`/bookings?farmer=${loggedMeta.farmerId}&field=${loggedMeta.fieldId}&machine_type=straw_reaper`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl btn-dharti-lime text-xs font-bold"
+              >
+                <CalendarCheck className="w-4 h-4" />
+                {tr(lang, "Book straw reaper", "स्ट्रॉ रीपर बुक करें")}
+              </Link>
+            )}
           </div>
         </div>
       )}
@@ -652,6 +745,111 @@ function OperatorJobLogContent() {
                 "अंतिम राशि बिना GST के Flask सर्वर द्वारा गणना की जाती है।"
               )}
             </div>
+          </div>
+
+          <div className="dharti-card p-5 space-y-3">
+            <div className="flex items-center gap-2 font-display font-bold text-sm text-[#101C2C]">
+              <Fuel className="w-4 h-4 text-[#006C49]" />
+              <span>{tr(lang, "Log Diesel Fill", "डीजल भरवाई दर्ज करें")}</span>
+            </div>
+            {selectedBooking ? (
+              <form onSubmit={handleDieselSubmit} className="space-y-2.5 text-xs">
+                <div className="p-2 rounded-lg bg-[#F5F8F2] border border-[#E4EBE5] text-[#414844]">
+                  {selectedBooking.machine_name} • Booking #{selectedBooking.id}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="font-semibold text-[#101C2C]">
+                      {tr(lang, "Litres", "लीटर")}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.1"
+                      value={dieselLitres}
+                      onChange={(e) => setDieselLitres(e.target.value)}
+                      placeholder="10"
+                      required
+                      className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold text-[#101C2C]">
+                      {tr(lang, "Cost (Rs)", "लागत (₹)")}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      value={dieselCost}
+                      onChange={(e) => setDieselCost(e.target.value)}
+                      placeholder="950"
+                      required
+                      className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                    />
+                  </label>
+                </div>
+                <label className="block space-y-1">
+                  <span className="font-semibold text-[#101C2C]">
+                    {tr(lang, "Date", "तारीख")}
+                  </span>
+                  <input
+                    type="date"
+                    value={dieselDate}
+                    onChange={(e) => setDieselDate(e.target.value)}
+                    className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="font-semibold text-[#101C2C]">
+                    {tr(lang, "Note (optional)", "टिप्पणी (वैकल्पिक)")}
+                  </span>
+                  <input
+                    type="text"
+                    value={dieselNote}
+                    onChange={(e) => setDieselNote(e.target.value)}
+                    placeholder={tr(lang, "Morning refill", "सुबह की रिफिल")}
+                    className="w-full h-9 px-2.5 rounded-lg border border-[#C1C8C2] bg-white"
+                  />
+                </label>
+                {dieselError && (
+                  <div className="p-2 rounded-lg bg-[#FFDAD6] text-[#93000A] font-semibold">
+                    {dieselError}
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={dieselSaving}
+                  className="w-full h-9 rounded-lg btn-dharti-primary font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  {dieselSaving ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Fuel className="w-3.5 h-3.5 text-[#B7F34A]" />
+                  )}
+                  {tr(lang, "Save Diesel Log", "डीजल लॉग सहेजें")}
+                </button>
+                {dieselLogs.length > 0 && (
+                  <div className="pt-2 border-t border-[#E4EBE5] space-y-1">
+                    <div className="font-semibold text-[#414844]">
+                      {tr(lang, "Recent fills for this machine", "इस मशीन की हाल की रिफिल")}
+                    </div>
+                    {dieselLogs.map((d) => (
+                      <div key={d.id} className="flex justify-between text-[11px] text-[#414844]">
+                        <span>
+                          {d.log_date} • {d.litres}L{d.booking_id ? ` (#${d.booking_id})` : ""}
+                        </span>
+                        <span className="font-semibold tabular-nums">{formatINR(d.cost)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </form>
+            ) : (
+              <p className="text-xs text-[#414844]">
+                {tr(lang, "Select an open booking to log diesel.", "डीजल दर्ज करने के लिए बुकिंग चुनें।")}
+              </p>
+            )}
           </div>
 
           <div className="dharti-card p-5 space-y-2 text-xs text-[#414844]">

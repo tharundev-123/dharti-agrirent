@@ -55,6 +55,8 @@ function getTomorrowIso(): string {
 function BookingsContent() {
   const searchParams = useSearchParams();
   const farmerParam = searchParams.get("farmer");
+  const fieldParam = searchParams.get("field");
+  const machineTypeParam = searchParams.get("machine_type");
   const { state, notify } = useDharti();
   const lang = state.language;
 
@@ -124,13 +126,31 @@ function BookingsContent() {
         if (prev && farmersRes.farmers.some((f) => f.id === prev)) return prev;
         return defaultFarmer?.id ?? null;
       });
+      const paramFieldId = fieldParam ? Number(fieldParam) : NaN;
       setFieldId((prev) => {
         const chosen =
           farmersRes.farmers.find((f) => f.id === farmerId) || defaultFarmer;
+        if (
+          Number.isFinite(paramFieldId) &&
+          chosen?.fields.some((fl) => fl.id === paramFieldId)
+        ) {
+          return paramFieldId;
+        }
         if (prev && chosen?.fields.some((fl) => fl.id === prev)) return prev;
         return chosen?.fields[0]?.id ?? null;
       });
       setMachineId((prev) => {
+        if (machineTypeParam) {
+          const wanted = machineTypeParam.toLowerCase();
+          const matchingIdle = machinesRes.machines.find(
+            (m) => m.type.toLowerCase() === wanted && m.status === "idle"
+          );
+          const matchingAny = machinesRes.machines.find(
+            (m) => m.type.toLowerCase() === wanted
+          );
+          if (matchingIdle) return matchingIdle.id;
+          if (matchingAny) return matchingAny.id;
+        }
         if (prev && machinesRes.machines.some((m) => m.id === prev)) return prev;
         const firstIdle =
           machinesRes.machines.find((m) => m.status === "idle") ||
