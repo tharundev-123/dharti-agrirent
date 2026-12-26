@@ -20,6 +20,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useDharti } from "@/components/DhartiProvider";
 import { StatusBadge } from "@/components/Badge";
+import { VoiceBookingPanel, VoicePrefillPayload } from "@/components/VoiceBookingPanel";
 import { buildHindiConfirmationMessage, formatINR, tr } from "@/lib/i18n";
 import {
   api,
@@ -93,6 +94,13 @@ function BookingsContent() {
   // Booking list filters
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [dateFilter, setDateFilter] = useState<string>("");
+
+  // Voice/typed pre-fill banner (never auto-saves)
+  const [voiceNote, setVoiceNote] = useState<{
+    applied: string[];
+    warnings: string[];
+    rawText: string;
+  } | null>(null);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -191,6 +199,122 @@ function BookingsContent() {
       return true;
     });
   }, [bookings, statusFilter, dateFilter]);
+
+  const handleVoiceApply = useCallback(
+    ({ parsed, confirmedAcres }: VoicePrefillPayload) => {
+      const applied: string[] = [];
+      const warnings: string[] = [];
+
+      if (parsed.machineType) {
+        const candidates = machines.filter(
+          (m) => m.type.toLowerCase() === parsed.machineType
+        );
+        const match =
+          candidates.find((m) => m.status === "idle") || candidates[0] || null;
+
+        if (match) {
+          setMachineId(match.id);
+          if (match.unit === "day") {
+            setOperatorId("");
+          } else if (!operatorId) {
+            const firstActive = operators.find((o) => o.active === 1);
+            if (firstActive) setOperatorId(String(firstActive.id));
+          }
+          applied.push(
+            `${tr(lang, "Machine", "मशीन")}: ${match.name}`
+          );
+          if (match.status !== "idle") {
+            warnings.push(
+              tr(
+                lang,
+                `No idle ${formatMachineTypeLabel(parsed.machineType, lang)} available — selected ${match.name} (${match.status}).`,
+                `कोई खाली ${formatMachineTypeLabel(parsed.machineType, lang)} नहीं मिला — ${match.name} (${match.status}) चुना गया।`
+              )
+            );
+          }
+        } else {
+          warnings.push(
+            tr(
+              lang,
+              `No machine of type "${parsed.machineType}" found in fleet.`,
+              `"${parsed.machineType}" प्रकार की कोई मशीन नहीं मिली।`
+            )
+          );
+        }
+      }
+
+      if (parsed.date) {
+        setDate(parsed.date);
+        applied.push(`${tr(lang, "Date", "तिथि")}: ${parsed.date}`);
+      }
+
+      if (parsed.area !== null && parsed.unit) {
+        applied.push(`${tr(lang, "Requested", "मात्रा")}: ${parsed.area} ${parsed.unit}`);
+      } else if (parsed.unit) {
+        applied.push(`${tr(lang, "Unit", "इकाई")}: ${parsed.unit}`);
+      }
+
+      const targetAcres =
+        parsed.unit === "acre"
+          ? parsed.area
+          : parsed.unit === "bigha"
+          ? confirmedAcres
+          : null;
+
+      if (parsed.needsBighaConfirmation && confirmedAcres === null) {
+        warnings.push(
+          tr(
+            lang,
+            `Bigha (${parsed.area ?? "?"}) was not converted to acres. Please ask staff and verify the saved field before confirming.`,
+            `बीघा (${parsed.area ?? "?"}) को एकड़ में नहीं बदला गया। कृपया पुष्टि से पहले स्टाफ़ से पूछकर सही खेत जांचें।`
+          )
+        );
+      }
+
+      if (targetAcres !== null && selectedFarmer) {
+        const matchedField = selectedFarmer.fields.find(
+          (fl) => Math.abs(Number(fl.acres) - targetAcres) < 0.01
+        );
+        if (matchedField) {
+          setFieldId(matchedField.id);
+          applied.push(
+            `${tr(lang, "Field", "खेत")}: ${matchedField.acres} ac (${matchedField.crop})`
+          );
+        } else if (selectedField) {
+          warnings.push(
+            tr(
+              lang,
+              `Input mentions ${targetAcres} ac, but selected saved field is ${selectedField.acres} ac. Please verify farmer/field.`,
+              `इनपुट में ${targetAcres} एकड़ है, पर चुना गया खेत ${selectedField.acres} एकड़ है। कृपया किसान/खेत जांचें।`
+            )
+          );
+        }
+      }
+
+      if (parsed.unit === "hour" && parsed.area !== null) {
+        warnings.push(
+          tr(
+            lang,
+            `Input mentions ${parsed.area} hour(s) — please check start/end times in Step 5.`,
+            `इनपुट में ${parsed.area} घंटा है — कृपया चरण 5 में समय जांचें।`
+          )
+        );
+      }
+
+      setSubmitError(null);
+      setConfirmation(null);
+      setVoiceNote({ applied, warnings, rawText: parsed.rawText });
+      notify(
+        tr(
+          lang,
+          "Form pre-filled. Please review all fields and confirm manually.",
+          "फ़ॉर्म भर गया है। कृपया सभी जानकारी जांचकर पुष्टि करें।"
+        ),
+        "info"
+      );
+    },
+    [machines, operators, operatorId, lang, selectedFarmer, selectedField, notify]
+  );
 
   const handleConfirmBooking = async () => {
     setSubmitError(null);
@@ -402,6 +526,43 @@ function BookingsContent() {
               {tr(lang, "Create Another Booking", "नई बुकिंग करें")}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Hindi Voice / Typed Input (pre-fills only, never auto-saves) */}
+      <VoiceBookingPanel lang={lang} onApply={handleVoiceApply} />
+
+      {voiceNote && (
+        <div className="mb-5 p-3.5 rounded-xl bg-[#F5FBF7] border border-[#10B981]/50 text-xs space-y-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="font-semibold text-[#0D3727]">
+              {tr(
+                lang,
+                "Pre-filled from voice/text — review before confirming (not saved yet):",
+                "वॉइस/टेक्स्ट से भरा गया — सहेजने से पहले जांचें (अभी सहेजा नहीं गया):"
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setVoiceNote(null)}
+              className="text-[#0D3727] hover:bg-white/70 rounded p-0.5"
+              aria-label="Dismiss pre-fill notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {voiceNote.applied.length > 0 && (
+            <div className="text-[#101C2C]">{voiceNote.applied.join(" • ")}</div>
+          )}
+          {voiceNote.warnings.map((w, i) => (
+            <div
+              key={i}
+              className="text-[#92400E] bg-[#FEF3C7] border border-[#F59E0B]/30 rounded-lg px-2.5 py-1.5 flex items-start gap-1.5"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{w}</span>
+            </div>
+          ))}
         </div>
       )}
 
