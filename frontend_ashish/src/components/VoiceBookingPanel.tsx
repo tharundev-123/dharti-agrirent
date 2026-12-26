@@ -70,8 +70,11 @@ interface VoiceBookingPanelProps {
   onApply: (payload: VoicePrefillPayload) => void;
 }
 
+type VoiceLocale = "hi-IN" | "en-IN";
+
 export function VoiceBookingPanel({ lang, onApply }: VoiceBookingPanelProps) {
   const [text, setText] = useState("");
+  const [voiceLang, setVoiceLang] = useState<VoiceLocale>("hi-IN");
   const [confirmedAcresInput, setConfirmedAcresInput] = useState("");
   const [speechSupported, setSpeechSupported] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
@@ -122,7 +125,7 @@ export function VoiceBookingPanel({ lang, onApply }: VoiceBookingPanelProps) {
 
     try {
       const recognition = new Ctor();
-      recognition.lang = "hi-IN";
+      recognition.lang = voiceLang;
       recognition.interimResults = true;
       recognition.continuous = false;
 
@@ -183,6 +186,16 @@ export function VoiceBookingPanel({ lang, onApply }: VoiceBookingPanelProps) {
     setListening(false);
   };
 
+  const handleVoiceLangChange = (nextLang: VoiceLocale) => {
+    if (nextLang === voiceLang) return;
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+    }
+    setMicError(null);
+    setVoiceLang(nextLang);
+  };
+
   const handleApply = () => {
     if (!hasAnyParsed) return;
     onApply({
@@ -196,49 +209,84 @@ export function VoiceBookingPanel({ lang, onApply }: VoiceBookingPanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display font-bold text-sm sm:text-base text-[#101C2C]">
-            {tr(lang, "Quick Voice / Hindi Input", "हिंदी वॉइस / टाइप इनपुट")}
+            {tr(lang, "Quick Voice / Text Input", "वॉइस / टाइप इनपुट (हिंदी / English)")}
           </h2>
           <p className="text-xs text-[#414844]">
             {tr(
               lang,
-              "Pre-fills the form only — staff must review and confirm before saving.",
-              "यह केवल फ़ॉर्म भरता है — सहेजने से पहले जांचकर पुष्टि करें।"
+              "Accepts Hindi, Hinglish, and English. Pre-fills only — staff must review and confirm.",
+              "हिंदी, Hinglish और English स्वीकार्य। केवल फ़ॉर्म भरता है — पुष्टि स्टाफ़ करें।"
             )}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={listening ? stopListening : startListening}
-          disabled={speechSupported === false}
-          className={`h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${
-            listening
-              ? "bg-[#BA1A1A] text-white border-[#BA1A1A]"
-              : speechSupported === false
-              ? "bg-[#F3F4F6] text-[#6B7280] border-[#D1D5DB] cursor-not-allowed"
-              : "bg-[#123B2A] text-white border-[#123B2A] hover:bg-[#0D3727]"
-          }`}
-        >
-          {listening ? (
-            <>
-              <MicOff className="w-3.5 h-3.5" />
-              {tr(lang, "Stop Mic", "रोकें")}
-            </>
-          ) : (
-            <>
-              <Mic className="w-3.5 h-3.5" />
-              {tr(lang, "Speak Hindi (hi-IN)", "हिंदी बोलें (hi-IN)")}
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex rounded-xl border border-[#C1C8C2] bg-[#F5F8F2] p-0.5 text-xs font-semibold"
+            role="group"
+            aria-label="Voice input language"
+          >
+            <button
+              type="button"
+              onClick={() => handleVoiceLangChange("hi-IN")}
+              aria-pressed={voiceLang === "hi-IN"}
+              className={`h-8 px-2.5 rounded-lg transition-colors ${
+                voiceLang === "hi-IN"
+                  ? "bg-white text-[#123B2A] shadow-sm"
+                  : "text-[#414844] hover:text-[#101C2C]"
+              }`}
+            >
+              हिंदी (hi-IN)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleVoiceLangChange("en-IN")}
+              aria-pressed={voiceLang === "en-IN"}
+              className={`h-8 px-2.5 rounded-lg transition-colors ${
+                voiceLang === "en-IN"
+                  ? "bg-white text-[#123B2A] shadow-sm"
+                  : "text-[#414844] hover:text-[#101C2C]"
+              }`}
+            >
+              English (en-IN)
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={listening ? stopListening : startListening}
+            disabled={speechSupported === false}
+            className={`h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${
+              listening
+                ? "bg-[#BA1A1A] text-white border-[#BA1A1A]"
+                : speechSupported === false
+                ? "bg-[#F3F4F6] text-[#6B7280] border-[#D1D5DB] cursor-not-allowed"
+                : "bg-[#123B2A] text-white border-[#123B2A] hover:bg-[#0D3727]"
+            }`}
+          >
+            {listening ? (
+              <>
+                <MicOff className="w-3.5 h-3.5" />
+                {tr(lang, "Stop Mic", "रोकें")}
+              </>
+            ) : (
+              <>
+                <Mic className="w-3.5 h-3.5" />
+                {voiceLang === "hi-IN"
+                  ? tr(lang, "Speak Hindi", "हिंदी बोलें")
+                  : tr(lang, "Speak English", "English बोलें")}
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {speechSupported === false && (
         <p className="text-xs text-[#92400E] bg-[#FEF3C7] border border-[#F59E0B]/30 rounded-lg px-3 py-2">
           {tr(
             lang,
-            "Browser does not support Web Speech API. Type Hindi or Hinglish below.",
-            "इस ब्राउज़र में Web Speech API उपलब्ध नहीं है। नीचे हिंदी या Hinglish में टाइप करें।"
+            "Browser does not support Web Speech API. Type Hindi, Hinglish, or English below.",
+            "इस ब्राउज़र में Web Speech API उपलब्ध नहीं है। नीचे हिंदी, Hinglish या English में टाइप करें।"
           )}
         </p>
       )}
@@ -260,11 +308,11 @@ export function VoiceBookingPanel({ lang, onApply }: VoiceBookingPanelProps) {
             }}
             placeholder={tr(
               lang,
-              'e.g. "Mujhe kal teen acre ke liye rotavator chahiye." or "कल 3 एकड़ ट्रैक्टर"',
-              'उदा. "कल 3 एकड़ ट्रैक्टर" या "Mujhe kal teen acre ke liye rotavator chahiye."'
+              'e.g. "Need a harvester for twelve acres on Monday" or "कल 3 एकड़ रोटावेटर"',
+              'उदा. "कल 3 एकड़ रोटावेटर" या "Need a water pump for two days tomorrow"'
             )}
             className="w-full h-10 pl-3.5 pr-9 rounded-xl border border-[#C1C8C2] bg-white text-sm"
-            aria-label="Hindi or Hinglish booking input"
+            aria-label="Hindi, Hinglish, or English booking input"
           />
           {text && (
             <button
