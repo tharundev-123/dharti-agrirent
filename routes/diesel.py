@@ -4,6 +4,7 @@ from datetime import date
 from flask import Blueprint, jsonify, request
 
 from database import get_db
+from routes.auth import get_current_user, roles_required
 
 diesel_bp = Blueprint("diesel", __name__)
 
@@ -48,8 +49,10 @@ def _unpack_diesel_notes(raw_notes):
 
 
 @diesel_bp.route("/api/diesel", methods=["POST"])
+@roles_required("admin", "operator")
 def log_diesel():
-    """Record a diesel refill linked to a machine and optional booking (stored in notes JSON)."""
+    """Record a diesel refill (admin: any; operator: only for bookings assigned to them)."""
+    user = get_current_user()
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be valid JSON."}), 400
@@ -97,15 +100,20 @@ def log_diesel():
         if not machine:
             return jsonify({"error": f"Machine {machine_id} not found."}), 404
 
+        if user["role"] == "operator" and booking_id is None:
+            return jsonify({"error": "booking_id is required for operators to log diesel."}), 400
+
         if booking_id is not None:
             booking = conn.execute(
-                "SELECT id, machine_id FROM bookings WHERE id = ?",
+                "SELECT id, machine_id, operator_id FROM bookings WHERE id = ?",
                 (booking_id,),
             ).fetchone()
             if not booking:
                 return jsonify({"error": f"Booking {booking_id} not found."}), 404
             if booking["machine_id"] != machine_id:
                 return jsonify({"error": "Selected booking does not belong to this machine."}), 400
+            if user["role"] == "operator" and booking["operator_id"] != user["operator_id"]:
+                return jsonify({"error": "Forbidden: you can only log diesel for your assigned bookings."}), 403
 
         notes_payload = json.dumps({"booking_id": booking_id, "note": note})
         cur = conn.execute(
@@ -140,8 +148,10 @@ def log_diesel():
 
 
 @diesel_bp.route("/api/diesel", methods=["GET"])
+@roles_required("admin", "operator")
 def list_diesel_logs():
-    """List diesel refills with optional ?machine_id= and ?booking_id= filters."""
+    """List diesel refills (admin: all; operator: only logs for their assigned bookings)."""
+    user = get_current_user()
     raw_machine_id = request.args.get("machine_id", "").strip()
     raw_booking_id = request.args.get("booking_id", "").strip()
 
@@ -167,6 +177,14 @@ def list_diesel_logs():
 
     conn = get_db()
     try:
+        operator_booking_ids = None
+        if user["role"] == "operator":
+            op_rows = conn.execute(
+                "SELECT id FROM bookings WHERE operator_id = ?",
+                (user["operator_id"],),
+            ).fetchall()
+            operator_booking_ids = {r["id"] for r in op_rows}
+
         rows = conn.execute(
             f"""
             SELECT
@@ -191,6 +209,8 @@ def list_diesel_logs():
     logs = []
     for row in rows:
         extra = _unpack_diesel_notes(row["notes"])
+        if operator_booking_ids is not None and extra["booking_id"] not in operator_booking_ids:
+            continue
         if filter_booking_id is not None and extra["booking_id"] != filter_booking_id:
             continue
         logs.append(

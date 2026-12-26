@@ -7,6 +7,7 @@ from flask import Blueprint, jsonify, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 from database import get_db
+from routes.auth import get_current_user, login_required, roles_required
 
 jobs_bp = Blueprint("jobs", __name__)
 
@@ -62,8 +63,10 @@ def _save_photo(file_storage, booking_id):
 
 
 @jobs_bp.route("/uploads/<filename>", methods=["GET"])
+@login_required
 def view_uploaded_photo(filename):
-    """Serve an uploaded job photo safely from uploads/."""
+    """Serve an uploaded job photo safely from uploads/ (admin, owning farmer, or assigned operator)."""
+    user = get_current_user()
     safe_name = secure_filename(filename)
     if filename != safe_name or not _has_allowed_extension(safe_name):
         return jsonify({"error": "Invalid photo filename."}), 400
@@ -72,12 +75,36 @@ def view_uploaded_photo(filename):
     if not os.path.isfile(abs_path):
         return jsonify({"error": "Photo not found."}), 404
 
+    if user["role"] != "admin":
+        conn = get_db()
+        try:
+            row = conn.execute(
+                """
+                SELECT b.farmer_id, jl.operator_id
+                FROM job_logs jl
+                JOIN bookings b ON b.id = jl.booking_id
+                WHERE jl.notes LIKE ?
+                LIMIT 1
+                """,
+                (f"%{safe_name}%",),
+            ).fetchone()
+        finally:
+            conn.close()
+        if not row:
+            return jsonify({"error": "Forbidden."}), 403
+        if user["role"] == "farmer" and row["farmer_id"] != user["farmer_id"]:
+            return jsonify({"error": "Forbidden."}), 403
+        if user["role"] == "operator" and row["operator_id"] != user["operator_id"]:
+            return jsonify({"error": "Forbidden."}), 403
+
     return send_from_directory(UPLOAD_DIR, safe_name)
 
 
 @jobs_bp.route("/api/jobs/<int:booking_id>/log", methods=["POST"])
+@roles_required("admin", "operator")
 def log_job(booking_id):
     """Log completed work for a booking and auto-generate its unpaid bill (no GST)."""
+    user = get_current_user()
     # Accept either multipart/form-data (for file upload) or JSON
     is_multipart = request.content_type and "multipart/form-data" in request.content_type
     if is_multipart:
@@ -175,6 +202,9 @@ def log_job(booking_id):
         if not booking:
             return jsonify({"error": f"Booking {booking_id} not found."}), 404
 
+        if user["role"] == "operator" and booking["operator_id"] != user["operator_id"]:
+            return jsonify({"error": "Forbidden: you can only log jobs assigned to you."}), 403
+
         if booking["status"] == "cancelled":
             return jsonify({"error": "Cannot log work for a cancelled booking."}), 409
 
@@ -199,9 +229,20 @@ def log_job(booking_id):
         if not operator["active"]:
             return jsonify({"error": f"Operator {operator_id} is inactive."}), 400
 
-        # Calculate bill from machines.rate & machines.unit (No GST)
+        # Require start & end hour meter readings for every job with an operator (including acre/day jobs)
+        if not (has_start and has_end):
+            return jsonify(
+                {"error": "start_hour_meter and end_hour_meter are required for every job with an operator."}
+            ), 400
+        if end_meter <= start_meter:
+            return jsonify(
+                {"error": "end_hour_meter must be greater than start_hour_meter."}
+            ), 400
+
+        # Calculate bill from booking.custom_rate (group rate) or machines.rate & unit (No GST)
         unit = booking["machine_unit"]
-        rate = float(booking["machine_rate"])
+        custom_rate = booking["custom_rate"] if "custom_rate" in booking.keys() else None
+        rate = float(custom_rate) if custom_rate is not None else float(booking["machine_rate"])
         if unit == "hour":
             if hours_used <= 0:
                 return jsonify(
@@ -241,11 +282,14 @@ def log_job(booking_id):
             "note": user_note,
         }
 
+        raw_confirmed = str(data.get("farmer_confirmed", "0")).strip().lower()
+        farmer_confirmed = 1 if raw_confirmed in ("1", "true", "yes", "on") else 0
+
         cur = conn.cursor()
         cur.execute(
             """
-            INSERT INTO job_logs (booking_id, machine_id, operator_id, work_date, hours_used, acres_covered, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO job_logs (booking_id, machine_id, operator_id, work_date, hours_used, acres_covered, notes, farmer_confirmed)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 booking_id,
@@ -255,6 +299,7 @@ def log_job(booking_id):
                 hours_used,
                 acres_covered,
                 json.dumps(notes_payload),
+                farmer_confirmed,
             ),
         )
         job_log_id = cur.lastrowid
