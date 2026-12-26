@@ -11,7 +11,7 @@ export default function MaintenancePage() {
   const { state, logMaintenance, completeMaintenance, reorderSparePart } = useDharti();
   const lang = state.language;
   const [modalOpen, setModalOpen] = useState(false);
-  const [eqId, setEqId] = useState(state.equipment[14]?.id || state.equipment[0].id);
+  const [eqId, setEqId] = useState(state.equipment[14]?.id || state.equipment[0]?.id || "");
   const [type, setType] = useState<"Breakdown" | "Preventive Service">("Breakdown");
   const [issue, setIssue] = useState("Snapped main drive belt mid-field");
   const [cost, setCost] = useState("4200");

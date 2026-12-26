@@ -14,7 +14,7 @@ export default function SmallToolsPage() {
   const [issueModalId, setIssueModalId] = useState<string | null>(null);
   const [returnModalId, setReturnModalId] = useState<string | null>(null);
 
-  const [borrowerId, setBorrowerId] = useState(state.farmers[0].id);
+  const [borrowerId, setBorrowerId] = useState(state.farmers[0]?.id || "");
   const [dueDate, setDueDate] = useState("2026-12-28");
   const [condOut, setCondOut] = useState<"Good" | "Minor Wear">("Good");
 

@@ -76,7 +76,9 @@ Voice / Typed Request  (Hindi or English, rule-based pre-fill)
 
 You need **Python 3** and **Node.js (npm)** installed. Run the backend and frontend in **two separate terminals**.
 
-> **Warning:** `seed.py` deletes existing rows and loads sample data. **Do not rerun `python seed.py` over records you want to keep.**
+> **Clean Start vs Demo Data:**
+> - `python seed.py` prepares a **clean new installation** (20 idle machines + `Operator 1` to `Operator 10`, with 0 farmers/bookings/bills). It refuses to run if farmers or bookings already exist unless you pass `--reset`.
+> - `python seed_demo.py --reset` wipes existing records and loads **sample Indore demo data**. Do not run it over records you want to keep.
 
 ### Windows (PowerShell)
 
@@ -84,7 +86,7 @@ You need **Python 3** and **Node.js (npm)** installed. Run the backend and front
 
 ```powershell
 pip install flask
-python seed.py    # Run once to create sample data in dharti.db
+python seed.py    # Clean start: machines + Operator 1..10 (use --reset to wipe)
 python app.py
 ```
 
@@ -102,7 +104,7 @@ npm run dev
 
 ```bash
 pip3 install flask
-python3 seed.py   # Run once to create sample data in dharti.db
+python3 seed.py   # Clean start: machines + Operator 1..10 (use --reset to wipe)
 python3 app.py
 ```
 
@@ -147,7 +149,8 @@ Next.js automatically forwards `/api/*` and `/uploads/*` requests to Flask on po
 dharti-agrirent/
 ├── app.py                   # Flask entry point, registers routes, serves / & /api/dashboard
 ├── database.py              # SQLite helper (get_db, init_db) with foreign keys enabled
-├── seed.py                  # Loads sample Indore-area data (do not rerun over real data)
+├── seed.py                  # Clean setup: 20 idle machines + Operator 1..10 (requires --reset if data exists)
+├── seed_demo.py             # Optional sample data loader (requires --reset; wipes existing records)
 ├── routes/
 │   ├── farmers.py           # GET/POST /api/farmers
 │   ├── fleet.py             # GET /api/machines, GET /api/operators
