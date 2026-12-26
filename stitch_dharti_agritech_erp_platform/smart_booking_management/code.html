@@ -1,0 +1,461 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Booking Management — DHARTI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#166534',
+        'fresh-green': '#22C55E',
+        'warning': '#F59E0B',
+        'on-warning': '#17251D',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'offline': '#EA580C',
+        'on-offline': '#212121',
+        'offline-container': '#FFEDD5',
+        'on-offline-container': '#7C2D12',
+        'syncing': '#2563EB',
+        'on-syncing': '#FFFFFF',
+        'syncing-container': '#DBEAFE',
+        'on-syncing-container': '#1E3A8A',
+        'light-primary': '#166534',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DCFCE7',
+        'light-on-primary-container': '#14532D',
+        'light-secondary': '#22C55E',
+        'light-on-secondary': '#05200E',
+        'light-secondary-container': '#EBF9EE',
+        'light-on-secondary-container': '#166534',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#F8FAF7',
+        'light-on-background': '#17251D',
+        'light-surface': '#F8FAF7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5EE',
+        'light-surface-container': '#E8EFE4',
+        'light-surface-container-high': '#DCE5D7',
+        'light-on-surface': '#17251D',
+        'light-on-surface-variant': '#46584D',
+        'light-outline': '#728479',
+        'light-outline-variant': '#D4DFD1',
+        'light-inverse-surface': '#17251D',
+        'light-inverse-on-surface': '#F8FAF7',
+        'dark-primary': '#4ADE80',
+        'dark-on-primary': '#05200E',
+        'dark-primary-container': '#14532D',
+        'dark-on-primary-container': '#DCFCE7',
+        'dark-secondary': '#22C55E',
+        'dark-on-secondary': '#05200E',
+        'dark-secondary-container': '#1B3621',
+        'dark-on-secondary-container': '#BBF7D0',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0E1410',
+        'dark-on-background': '#E8EFE4',
+        'dark-surface': '#0E1410',
+        'dark-surface-container-lowest': '#151D17',
+        'dark-surface-container-low': '#1A241D',
+        'dark-surface-container': '#212D25',
+        'dark-surface-container-high': '#2A382E',
+        'dark-on-surface': '#E8EFE4',
+        'dark-on-surface-variant': '#A6B8AC',
+        'dark-outline': '#6E8074',
+        'dark-outline-variant': '#2E3D33',
+        'dark-inverse-surface': '#E8EFE4',
+        'dark-inverse-on-surface': '#17251D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'headline': ['"Outfit"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'title': ['"Outfit"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-lift': '220ms',
+        'surface-enter': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-lift': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif; }
+    h1, h2, h3, .font-display, .font-headline, .font-title { font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif; }
+    .card-3d { transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), box-shadow 220ms cubic-bezier(0.2, 0, 0, 1); }
+    .card-3d:hover { transform: translateY(-2px); border-color: #166534; box-shadow: 0 10px 22px -10px rgba(22, 101, 52, 0.14); }
+    
+    [hidden] { display: none !important; }
+  </style>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+</head>
+<body class="min-h-screen bg-white text-light-on-surface font-body antialiased" data-stitch-vh="min-h-screen===min-h-screen">
+  <div class="min-h-screen flex" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Shared Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-light-outline-variant min-h-screen" data-stitch-vh="min-h-screen===min-h-screen">
+      <a href="../dharti_landing_page/code.html" title="Back to DHARTI Home" class="h-[72px] px-5 flex items-center gap-3 border-b border-light-outline-variant hover:bg-light-surface-container-low transition-colors">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+          <i data-lucide="sprout" class="w-4 h-4"></i>
+        </span>
+        <div>
+          <span class="font-headline text-title-lg text-light-on-surface block leading-none">DHARTI</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-en="Owner ERP" data-hi="मालिक ईआरपी">Owner ERP</span>
+        </a>
+      </div>
+      <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
+        <a href="../admin_dashboard/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</span>
+        </a>
+        <a href="../smart_booking_management/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg">
+          <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Bookings" data-hi="बुकिंग">Bookings</span>
+        </a>
+        <a href="../equipment_scheduling_calendar/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Scheduling" data-hi="शेड्यूलिंग">Scheduling</span>
+        </a>
+        <a href="../operator_mobile_dashboard/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Operators" data-hi="ऑपरेटर">Operators</span>
+        </a>
+        <a href="../billing_payments/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="indian-rupee" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Billing &amp; Payments" data-hi="बिलिंग और भुगतान">Billing &amp; Payments</span>
+        </a>
+        <a href="../equipment_maintenance/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Maintenance" data-hi="रखरखाव">Maintenance</span>
+        </a>
+        <a href="../financial_analytics_subsidy/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Analytics" data-hi="वित्तीय विश्लेषण">Analytics</span>
+        </a>
+        <a href="../offline_first_sync_center/code.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <span class="flex items-center gap-3">
+            <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+            <span data-en="Offline Mode" data-hi="ऑफलाइन मोड">Offline Mode</span>
+          </span>
+          <span class="px-2 py-0.5 rounded-full bg-offline-container text-on-offline-container font-label text-label-sm tabular-nums">5</span>
+        </a>
+      </nav>
+      <div class="mt-auto p-4 border-t border-light-outline-variant" data-user-panel="1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0"><span data-user-initials class="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">RV</span><div class="min-w-0"><p data-user-name class="font-title text-title-md text-light-on-surface truncate">Rajeshwar Verma</p><p data-user-role class="font-label text-label-sm text-light-on-surface-variant truncate" data-en="Admin / Owner" data-hi="एडमिन / मालिक">Admin / Owner</p></div></div><a href="../auth/code.html?mode=login" onclick="if(window.DHARTI)DHARTI.signOut()" title="Sign out / Switch account" class="shrink-0 p-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-error transition-colors" aria-label="Sign out"><i data-lucide="log-out" class="w-4 h-4"></i></a></div></div></aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 h-[72px] bg-white border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="document.getElementById(&#39;mobile-nav&#39;).hidden = !document.getElementById(&#39;mobile-nav&#39;).hidden" aria-label="Menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant shrink-0">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <h1 class="font-headline text-title-md lg:text-headline-md text-light-on-surface truncate" data-en="Smart Booking" data-hi="स्मार्ट बुकिंग">Smart Booking</h1>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span class="hidden sm:inline" data-en="Online — Synced" data-hi="ऑनलाइन — सिंक">Online — Synced</span>
+          </span>
+          <div class="inline-flex items-center rounded border border-light-outline-variant bg-white p-0.5">
+            <button type="button" id="lang-en" onclick="setLang(&#39;en&#39;)" class="px-2 py-1 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary">EN</button>
+            <button type="button" id="lang-hi" onclick="setLang(&#39;hi&#39;)" class="px-2 py-1 rounded-sm font-label text-label-sm text-light-on-surface-variant">हिन्दी</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="mobile-nav" hidden class="lg:hidden bg-light-surface-container-lowest border-b border-light-outline-variant p-4 grid grid-cols-2 gap-2">
+        <a href="../admin_dashboard/code.html" class="px-3 py-2 rounded bg-light-surface-container-low text-light-on-surface font-label text-label-lg" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</a>
+        <a href="../smart_booking_management/code.html" class="px-3 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg" data-en="Bookings" data-hi="बुकिंग">Bookings</a>
+      </div>
+
+      <main class="flex-1 p-4 lg:p-6 w-full w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Smart Booking Form -->
+        <section class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6">
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <h2 class="font-title text-title-lg text-light-on-surface" data-en="New Equipment Booking" data-hi="नई मशीन बुकिंग">New Equipment Booking</h2>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="group-toggle" onchange="toggleGroupDiscount()" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span class="font-label text-label-sm text-light-primary" data-en="Group Booking (-10%)" data-hi="समूह बुकिंग (-10%)">Group Booking (-10%)</span>
+            </label>
+          </div>
+
+          <form onsubmit="confirmBooking(event)" class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Select Farmer" data-hi="किसान चुनें">Select Farmer</span>
+                <select class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md">
+                  <option>Rameshwar Patel (Sonpur)</option>
+                  <option>Harpreet Singh (Sonpur)</option>
+                  <option>Savitri Devi Group (Kishanpur)</option>
+                  <option>Kamlesh Patel (Rampur)</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Village" data-hi="गाँव">Village</span>
+                <select class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md">
+                  <option>Sonpur (12 min travel)</option>
+                  <option>Rampur (18 min travel)</option>
+                  <option>Kishanpur (25 min travel)</option>
+                  <option>Berasia (30 min travel)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Field Plot" data-hi="खेत">Field Plot</span>
+                <select class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md">
+                  <option>North Chak #4</option>
+                  <option>Canal Side #2</option>
+                  <option>Badi Medh #1</option>
+                </select>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Size (Acres)" data-hi="क्षेत्र (एकड़)">Size (Acres)</span>
+                <input type="number" id="acres-input" value="5.5" step="0.5" min="0.5" oninput="recalcEstimate()" class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md tabular-nums">
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Crop Type" data-hi="फसल">Crop Type</span>
+                <select class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md">
+                  <option>Wheat (गेहूं)</option>
+                  <option>Soybean (सोयाबीन)</option>
+                  <option>Gram (चना)</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg text-light-on-surface" data-en="Equipment Type &amp; Rate" data-hi="मशीन और दर">Equipment Type &amp; Rate</span>
+              <select id="equip-select" onchange="recalcEstimate()" class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md">
+                <option value="1000">Tractor + Rotavator — ₹1,000 / hr</option>
+                <option value="900">Seed Drill — ₹900 / acre</option>
+                <option value="2000">Combine Harvester — ₹2,000 / acre</option>
+              </select>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Preferred Date" data-hi="दिनांक">Preferred Date</span>
+                <input type="date" value="2026-12-27" class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md tabular-nums">
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-en="Preferred Time" data-hi="समय">Preferred Time</span>
+                <input type="time" value="07:30" class="w-full min-h-[44px] rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md tabular-nums">
+              </label>
+            </div>
+
+            <!-- Live Availability & Double-Booking Guard -->
+            <div class="p-3.5 rounded bg-success-container/60 border border-success/20 flex items-start gap-3">
+              <i data-lucide="shield-check" class="w-5 h-5 text-success shrink-0 mt-0.5"></i>
+              <div>
+                <p class="font-label text-label-lg text-on-success-container" data-en="No Booking Conflict • Operator Suresh Available" data-hi="कोई टकराव नहीं • ऑपरेटर सुरेश उपलब्ध">No Booking Conflict • Operator Suresh Available</p>
+                <p class="font-label text-label-sm text-light-on-surface-variant" data-en="12 min travel buffer added from previous Sonpur job." data-hi="पिछले सोनपुर कार्य से 12 मिनट यात्रा समय जोड़ा गया।">12 min travel buffer added from previous Sonpur job.</p>
+              </div>
+            </div>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-lg text-light-on-surface" data-en="Special Instructions" data-hi="विशेष निर्देश">Special Instructions</span>
+              <textarea rows="2" placeholder="Enter field gate landmark or soil moisture note..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest text-body-md"></textarea>
+            </label>
+
+            <div class="pt-2 border-t border-light-outline-variant flex items-center justify-between gap-4">
+              <div>
+                <span class="font-label text-label-sm text-light-on-surface-variant block" data-en="Estimated Total (0% GST)" data-hi="अनुमानित कुल (0% जीएसटी)">Estimated Total (0% GST)</span>
+                <span id="est-total" class="font-headline text-headline-md text-light-primary tabular-nums">₹5,500</span>
+              </div>
+              <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-95 transition-opacity">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span data-en="Confirm Booking" data-hi="बुकिंग पक्की करें">Confirm Booking</span>
+              </button>
+            </div>
+            <p id="booking-toast" hidden class="p-3 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg" data-en="Booking #BK-2045 confirmed and queued for operator!" data-hi="बुकिंग #BK-2045 पक्की हो गई और ऑपरेटर को भेज दी गई!">Booking #BK-2045 confirmed and queued for operator!</p>
+          </form>
+        </section>
+
+        <!-- Right: Priority Queue & Active Bookings -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="font-title text-title-lg text-light-on-surface" data-en="Booking Priority Queue" data-hi="बुकिंग प्राथमिकता कतार">Booking Priority Queue</h2>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="filterQueue('all', this)" class="q-filter px-2.5 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm" data-en="All (24)" data-hi="सभी (24)">All (24)</button>
+                <button type="button" onclick="filterQueue('pending', this)" class="q-filter px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-en="Pending (4)" data-hi="लंबित (4)">Pending (4)</button>
+                <button type="button" onclick="filterQueue('progress', this)" class="q-filter px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-en="In Progress (6)" data-hi="चालू (6)">In Progress (6)</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <article class="card-3d p-4 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-mono text-mono-md text-light-on-surface-variant">BK-2044</span>
+                    <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-en="Pending" data-hi="लंबित">Pending</span>
+                    <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-en="Group Priority" data-hi="समूह प्राथमिकता">Group Priority</span>
+                  </div>
+                  <p class="font-title text-title-md text-light-on-surface">Savitri Devi Farmer Group • Kishanpur</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">Seed Drill • 12.0 Acres • Tomorrow 07:00 AM</p>
+                </div>
+                <button type="button" class="px-4 py-2 min-h-[40px] rounded bg-light-primary text-light-on-primary font-label text-label-lg shrink-0" onclick="assignOperator(this)" data-en="Assign Operator" data-hi="ऑपरेटर चुनें">Assign Operator</button>
+              </article>
+
+              <article class="card-3d p-4 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-mono text-mono-md text-light-on-surface-variant">BK-2042</span>
+                    <span class="px-2 py-0.5 rounded-full bg-syncing-container text-on-syncing-container font-label text-label-sm" data-en="Assigned" data-hi="नियुक्त">Assigned</span>
+                  </div>
+                  <p class="font-title text-title-md text-light-on-surface">Kamlesh Patel • Rampur</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">Combine Harvester (CH-01) • 6.0 Acres • Op: Mahendra</p>
+                </div>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">₹12,000</span>
+              </article>
+
+              <article class="card-3d p-4 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-mono text-mono-md text-light-on-surface-variant">BK-2041</span>
+                    <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-en="In Progress" data-hi="चालू है">In Progress</span>
+                  </div>
+                  <p class="font-title text-title-md text-light-on-surface">Harpreet Singh • Sonpur</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">Tractor + Rotavator (TR-02) • 4.5 Acres • Op: Suresh</p>
+                </div>
+                <span class="font-headline text-title-lg text-light-on-surface tabular-nums">₹4,500</span>
+              </article>
+
+              <article class="card-3d p-4 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-mono text-mono-md text-light-on-surface-variant">BK-2039</span>
+                    <span class="px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm" data-en="Completed" data-hi="पूर्ण">Completed</span>
+                  </div>
+                  <p class="font-title text-title-md text-light-on-surface">Babulal Meena • Berasia</p>
+                  <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">Tractor + Rotavator (TR-05) • 3.5 hrs</p>
+                </div>
+                <a href="../billing_payments/code.html" class="font-label text-label-lg text-light-primary hover:underline" data-en="View Bill →" data-hi="बिल देखें →">View Bill →</a>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function recalcEstimate() {
+      const rate = parseFloat(document.getElementById('equip-select').value);
+      const acres = parseFloat(document.getElementById('acres-input').value) || 0;
+      const isGroup = document.getElementById('group-toggle').checked;
+      let total = rate * acres;
+      if (isGroup) total = total * 0.9;
+      document.getElementById('est-total').textContent = '₹' + Math.round(total).toLocaleString('en-IN');
+    }
+    function toggleGroupDiscount() { recalcEstimate(); }
+    function confirmBooking(e) {
+      e.preventDefault();
+      document.getElementById('booking-toast').hidden = false;
+    }
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-en][data-hi]').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+      const btnEn = document.getElementById('lang-en');
+      const btnHi = document.getElementById('lang-hi');
+      btnEn.className = lang === 'en' ? 'px-2.5 py-1 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary' : 'px-2.5 py-1 rounded-sm font-label text-label-sm text-light-on-surface-variant';
+      btnHi.className = lang === 'hi' ? 'px-2.5 py-1 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary' : 'px-2.5 py-1 rounded-sm font-label text-label-sm text-light-on-surface-variant';
+      try { localStorage.setItem('dharti_lang', lang); } catch (e) {}
+    }
+    function assignOperator(btn) {
+      const card = btn.closest('article');
+      if (card) {
+        const badge = card.querySelector('span.rounded-full');
+        if (badge) {
+          badge.className = 'inline-flex px-2.5 py-0.5 rounded-full bg-syncing-container text-on-syncing-container font-label text-label-sm';
+          badge.setAttribute('data-en', 'Assigned');
+          badge.setAttribute('data-hi', 'असाइन किया गया');
+          badge.textContent = (window.DHARTI && DHARTI.getLang() === 'hi') ? 'असाइन किया गया' : 'Assigned';
+        }
+      }
+      btn.outerHTML = '<a href="../equipment_scheduling_calendar/code.html" class="px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-primary shrink-0">View Schedule →</a>';
+      if (window.DHARTI) DHARTI.showToast('Operator Rajeshwar Lodhi assigned to BK-2044.', 'ऑपरेटर राजेश्वर लोधी को BK-2044 सौंपा गया।', 'success');
+    }
+    function filterQueue(mode, btn) {
+      document.querySelectorAll('article.card-3d').forEach(card => {
+        const txt = card.textContent || '';
+        if (mode === 'all') card.hidden = false;
+        else if (mode === 'pending') card.hidden = !txt.includes('Pending') && !txt.includes('लंबित');
+        else if (mode === 'progress') card.hidden = !txt.includes('In Progress') && !txt.includes('चालू');
+      });
+      document.querySelectorAll('.q-filter').forEach(b => b.classList.remove('ring-2', 'ring-light-primary', 'ring-offset-1'));
+      if (btn) btn.classList.add('ring-2', 'ring-light-primary', 'ring-offset-1');
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      recalcEstimate();
+      try { if (localStorage.getItem('dharti_lang') === 'hi') setLang('hi'); } catch (e) {}
+    });
+  </script>
+
+
+<script src="../shared-state.js"></script>
+</body></html>

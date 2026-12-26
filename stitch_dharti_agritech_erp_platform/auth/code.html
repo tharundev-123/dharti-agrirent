@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login &amp; Register — DHARTI</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'light-primary': '#166534',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#DCFCE7',
+            'light-on-primary-container': '#14532D',
+            'light-secondary': '#22C55E',
+            'light-error': '#DC2626',
+            'light-surface-container-low': '#F1F5EE',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-on-surface': '#17251D',
+            'light-on-surface-variant': '#46584D',
+            'light-outline-variant': '#D4DFD1',
+            'success': '#16A34A',
+            'success-container': '#DCFCE7',
+            'on-success-container': '#14532D',
+            'error-container': '#FEE2E2',
+            'on-error-container': '#7F1D1D',
+          },
+          fontFamily: {
+            body: ['Plus Jakarta Sans', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+            headline: ['Outfit', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+            label: ['Plus Jakarta Sans', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif; }
+    h1, h2, h3, .font-display, .font-headline, .font-title { font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen w-full bg-white text-light-on-surface font-body antialiased flex flex-col">
+
+  <!-- Full-width Top Header -->
+  <header class="w-full h-20 px-6 lg:px-12 xl:px-16 border-b border-light-outline-variant bg-white flex items-center justify-between gap-4 shrink-0">
+    <a href="../dharti_landing_page/code.html" class="flex items-center gap-3 hover:opacity-90 transition-opacity min-w-0">
+      <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-primary text-light-on-primary shrink-0">
+        <i data-lucide="sprout" class="w-5 h-5"></i>
+      </span>
+      <div class="leading-tight min-w-0">
+        <span class="font-headline font-bold text-xl tracking-tight text-light-on-surface block">DHARTI</span>
+        <span class="text-xs font-medium text-light-primary block truncate" data-en="Smart Machinery. Smarter Farming." data-hi="स्मार्ट मशीनरी, बेहतर खेती।">Smart Machinery. Smarter Farming.</span>
+      </div>
+    </a>
+
+    <div class="flex items-center gap-3 shrink-0">
+      <a href="../dharti_landing_page/code.html" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 min-h-[42px] rounded-lg border border-light-outline-variant bg-white text-sm font-semibold text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span data-en="Back to Home" data-hi="होम पर वापस">Back to Home</span>
+      </a>
+      <div class="inline-flex items-center rounded-lg border border-light-outline-variant bg-white p-1">
+        <button type="button" id="lang-en" onclick="setLang('en')" class="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-light-primary text-light-on-primary transition-colors">English</button>
+        <button type="button" id="lang-hi" onclick="setLang('hi')" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-light-on-surface-variant hover:text-light-on-surface transition-colors">हिन्दी</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-screen Split Content (Pure White, Zero Separate Backgrounds, Responsive Every Device) -->
+  <main class="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 items-stretch">
+
+    <!-- Left Showcase Panel (Richly balanced, fills full desktop height cleanly) -->
+    <section class="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between gap-8 px-10 py-10 xl:px-16 xl:py-12 border-r border-light-outline-variant bg-white">
+      <div class="space-y-6">
+        <div class="space-y-4">
+          <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-light-outline-variant text-xs font-semibold text-light-primary">
+            <span class="w-2 h-2 rounded-full bg-light-secondary"></span>
+            <span data-en="Offline-First AgriTech ERP • 0% GST Billing" data-hi="ऑफलाइन-फर्स्ट एग्रीटेक ईआरपी • 0% जीएसटी बिलिंग">Offline-First AgriTech ERP • 0% GST Billing</span>
+          </span>
+          <h1 class="font-headline text-4xl xl:text-[56px] font-extrabold tracking-[-0.03em] leading-[1.06] text-light-on-surface">
+            <span data-en="Manage Every Tractor," data-hi="हर ट्रैक्टर का प्रबंधन,">Manage Every Tractor,</span><br />
+            <span class="text-light-primary" data-en="Booking &amp; Khata." data-hi="बुकिंग और खाता।">Booking &amp; Khata.</span>
+          </h1>
+          <p class="text-base xl:text-[17px] text-light-on-surface-variant leading-relaxed max-w-2xl">
+            <span data-en="One unified workspace for equipment owners, managers, farmers, field operators, and mechanics across 40+ villages." data-hi="40+ गाँवों में उपकरण मालिकों, प्रबंधकों, किसानों, ऑपरेटरों और मैकेनिकों के लिए एक एकीकृत कार्यक्षेत्र।">One unified workspace for equipment owners, managers, farmers, field operators, and mechanics across 40+ villages.</span>
+          </p>
+        </div>
+
+        <!-- Live Field Operations Visual Showcase -->
+        <div class="rounded-2xl overflow-hidden border border-light-outline-variant bg-white">
+          <div class="relative">
+            <img src="../dharti_landing_page/images/image_1.png" alt="Tractor with rotavator working in farm field" class="w-full h-56 xl:h-72 object-cover" />
+            <div class="absolute top-4 left-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-light-outline-variant shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-light-secondary"></span>
+              <span class="text-xs font-semibold text-light-on-surface" data-en="Live Operations • Berasia Cluster" data-hi="लाइव संचालन • बैरसिया क्लस्टर">Live Operations • Berasia Cluster</span>
+            </div>
+          </div>
+          <div class="px-5 py-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-xl bg-success-container text-on-success-container inline-flex items-center justify-center shrink-0">
+                <i data-lucide="tractor" class="w-5 h-5"></i>
+              </span>
+              <div>
+                <p class="font-headline text-sm font-semibold text-light-on-surface" data-en="14 / 17 Machines Active Today" data-hi="आज 14 / 17 मशीनें सक्रिय">14 / 17 Machines Active Today</p>
+                <p class="text-xs text-light-on-surface-variant" data-en="10 Operators in Field • Updated 2m ago" data-hi="10 ऑपरेटर खेत में • 2 मिनट पहले अपडेट">10 Operators in Field • Updated 2m ago</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+              <span data-en="Synced" data-hi="सिंक हो गया">Synced</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- KPI Stats Grid -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="p-5 rounded-2xl border border-light-outline-variant bg-white flex flex-col gap-1">
+            <p class="font-headline text-2xl xl:text-3xl font-bold text-light-on-surface tabular-nums">1,200+</p>
+            <p class="text-xs xl:text-sm font-medium text-light-on-surface-variant" data-en="Registered Farmers" data-hi="पंजीकृत किसान">Registered Farmers</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-light-outline-variant bg-white flex flex-col gap-1">
+            <p class="font-headline text-2xl xl:text-3xl font-bold text-light-on-surface tabular-nums">40</p>
+            <p class="text-xs xl:text-sm font-medium text-light-on-surface-variant" data-en="Villages Connected" data-hi="जुड़े गाँव">Villages Connected</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-light-outline-variant bg-white flex flex-col gap-1">
+            <p class="font-headline text-2xl xl:text-3xl font-bold text-light-primary tabular-nums">100%</p>
+            <p class="text-xs xl:text-sm font-medium text-light-on-surface-variant" data-en="Offline Capable" data-hi="ऑफलाइन सक्षम">Offline Capable</p>
+          </div>
+        </div>
+
+        <!-- Key Highlights Strip -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 rounded-lg bg-light-primary-container text-light-on-primary-container inline-flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <p class="font-headline text-sm font-semibold text-light-on-surface" data-en="No Double Bookings" data-hi="डबल बुकिंग नहीं">No Double Bookings</p>
+              <p class="text-xs text-light-on-surface-variant mt-0.5" data-en="Smart travel-time buffers" data-hi="स्मार्ट यात्रा समय बफर">Smart travel-time buffers</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 rounded-lg bg-offline-container text-on-offline-container inline-flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="wifi-off" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <p class="font-headline text-sm font-semibold text-light-on-surface" data-en="Zero-Network Ready" data-hi="बिना नेटवर्क काम">Zero-Network Ready</p>
+              <p class="text-xs text-light-on-surface-variant mt-0.5" data-en="Auto-syncs on signal" data-hi="नेटवर्क आते ही सिंक">Auto-syncs on signal</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 rounded-lg bg-success-container text-on-success-container inline-flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="receipt" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <p class="font-headline text-sm font-semibold text-light-on-surface" data-en="Instant 0% GST Bills" data-hi="तुरंत 0% जीएसटी बिल">Instant 0% GST Bills</p>
+              <p class="text-xs text-light-on-surface-variant mt-0.5" data-en="UPI, Cash &amp; Khata ledger" data-hi="UPI, नकद और खाता">UPI, Cash &amp; Khata ledger</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-5 border-t border-light-outline-variant flex flex-wrap items-center gap-3 text-sm text-light-on-surface-variant">
+        <span class="font-semibold text-light-on-surface" data-en="Quick jump:" data-hi="त्वरित प्रवेश:">Quick jump:</span>
+        <a href="../admin_dashboard/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:text-light-primary transition-colors text-xs font-semibold" data-en="Admin Dashboard" data-hi="एडमिन डैशबोर्ड">Admin Dashboard</a>
+        <a href="../smart_booking_management/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:text-light-primary transition-colors text-xs font-semibold" data-en="Smart Booking" data-hi="स्मार्ट बुकिंग">Smart Booking</a>
+        <a href="../operator_mobile_dashboard/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:text-light-primary transition-colors text-xs font-semibold" data-en="Operator App" data-hi="ऑपरेटर ऐप">Operator App</a>
+        <a href="../offline_first_sync_center/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant hover:border-light-primary hover:text-light-primary transition-colors text-xs font-semibold" data-en="Sync Center" data-hi="सिंक केंद्र">Sync Center</a>
+      </div>
+    </section>
+
+    <!-- Right Auth Form Panel (Full balanced width, comfortable touch sizing across all devices) -->
+    <section class="lg:col-span-6 xl:col-span-5 flex flex-col justify-center items-center px-6 py-10 sm:px-10 lg:px-12 xl:px-14 bg-white">
+      <div class="w-full max-w-xl space-y-6">
+
+        <!-- Compact Mobile/Tablet Brand Intro -->
+        <div class="lg:hidden space-y-3 pb-4 border-b border-light-outline-variant">
+          <h1 class="font-headline text-3xl sm:text-4xl font-extrabold tracking-tight text-light-on-surface leading-tight">
+            <span data-en="Smart Machinery." data-hi="स्मार्ट मशीनरी,">Smart Machinery.</span>
+            <span class="text-light-primary" data-en="Smarter Farming." data-hi="बेहतर खेती।">Smarter Farming.</span>
+          </h1>
+          <div class="grid grid-cols-3 gap-3 pt-1">
+            <div class="p-3 rounded-xl border border-light-outline-variant text-center">
+              <p class="font-headline text-lg font-bold text-light-on-surface">1,200+</p>
+              <p class="text-[11px] text-light-on-surface-variant" data-en="Farmers" data-hi="किसान">Farmers</p>
+            </div>
+            <div class="p-3 rounded-xl border border-light-outline-variant text-center">
+              <p class="font-headline text-lg font-bold text-light-on-surface">40</p>
+              <p class="text-[11px] text-light-on-surface-variant" data-en="Villages" data-hi="गाँव">Villages</p>
+            </div>
+            <div class="p-3 rounded-xl border border-light-outline-variant text-center">
+              <p class="font-headline text-lg font-bold text-light-primary">100%</p>
+              <p class="text-[11px] text-light-on-surface-variant" data-en="Offline" data-hi="ऑफलाइन">Offline</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="grid grid-cols-2 p-1.5 rounded-xl border border-light-outline-variant bg-white">
+          <button type="button" id="tab-login" onclick="switchMode('login')" class="py-3 rounded-lg text-[15px] font-semibold bg-light-primary text-light-on-primary transition-colors" data-en="Login" data-hi="लॉगिन">Login</button>
+          <button type="button" id="tab-register" onclick="switchMode('register')" class="py-3 rounded-lg text-[15px] font-semibold text-light-on-surface-variant hover:text-light-on-surface transition-colors" data-en="Register" data-hi="रजिस्टर">Register</button>
+        </div>
+
+        <!-- Heading -->
+        <div>
+          <h2 id="auth-heading" class="font-headline text-2xl sm:text-3xl font-bold text-light-on-surface tracking-tight" data-en="Welcome back to DHARTI" data-hi="DHARTI में वापस स्वागत है">Welcome back to DHARTI</h2>
+          <p id="auth-sub" class="text-[15px] text-light-on-surface-variant mt-1.5" data-en="Sign in with your account or Google to continue." data-hi="जारी रखने के लिए अपने खाते या Google से साइन इन करें।">Sign in with your account or Google to continue.</p>
+        </div>
+
+        <!-- Continue with Google Button -->
+        <button type="button" onclick="openGoogleModal()" class="w-full min-h-[52px] px-5 py-3 rounded-xl border border-light-outline-variant bg-white hover:border-light-primary flex items-center justify-center gap-3 text-[15px] font-semibold text-light-on-surface transition-colors">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span data-en="Continue with Google" data-hi="Google के साथ जारी रखें">Continue with Google</span>
+        </button>
+
+        <!-- Divider -->
+        <div class="relative flex items-center">
+          <div class="flex-grow border-t border-light-outline-variant"></div>
+          <span class="px-3.5 text-xs font-semibold text-light-on-surface-variant" data-en="or continue with email / mobile" data-hi="या ईमेल / मोबाइल से जारी रखें">or continue with email / mobile</span>
+          <div class="flex-grow border-t border-light-outline-variant"></div>
+        </div>
+
+        <!-- Inline Error / Success Banner -->
+        <div id="auth-alert" hidden class="p-3.5 rounded-xl border text-sm font-medium"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-id" class="block text-sm font-semibold text-light-on-surface mb-1.5" data-en="Email or Mobile Number" data-hi="ईमेल या मोबाइल नंबर">Email or Mobile Number</label>
+            <input id="login-id" type="text" required placeholder="rajeshwar@dharti.in / 9876543210" class="w-full min-h-[50px] px-4 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="login-password" class="block text-sm font-semibold text-light-on-surface" data-en="Password" data-hi="पासवर्ड">Password</label>
+              <button type="button" onclick="showForgotTip()" class="text-xs font-semibold text-light-primary hover:underline" data-en="Forgot password?" data-hi="पासवर्ड भूल गए?">Forgot password?</button>
+            </div>
+            <div class="relative">
+              <input id="login-password" type="password" required minlength="4" placeholder="Enter your password" class="w-full min-h-[50px] pl-4 pr-12 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary" />
+              <button type="button" onclick="togglePassword('login-password', this)" aria-label="Show password" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-light-on-surface-variant hover:text-light-on-surface">
+                <i data-lucide="eye" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-0.5">
+            <label class="inline-flex items-center gap-2.5 text-sm text-light-on-surface-variant">
+              <input type="checkbox" id="login-remember" checked class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary" />
+              <span data-en="Keep me signed in (offline ready)" data-hi="मुझे साइन इन रखें (ऑफलाइन सक्षम)">Keep me signed in (offline ready)</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full min-h-[52px] rounded-xl bg-light-primary text-light-on-primary text-[15px] font-semibold hover:opacity-95 transition-opacity" data-en="Sign In to DHARTI" data-hi="DHARTI में साइन इन करें">Sign In to DHARTI</button>
+
+          <p class="text-center text-sm text-light-on-surface-variant pt-1">
+            <span data-en="Don't have an account?" data-hi="खाता नहीं है?">Don't have an account?</span>
+            <button type="button" onclick="switchMode('register')" class="font-semibold text-light-primary hover:underline ml-1" data-en="Create account" data-hi="नया खाता बनाएँ">Create account</button>
+          </p>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="register-form" hidden onsubmit="handleRegister(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="reg-name" class="block text-sm font-semibold text-light-on-surface mb-1.5" data-en="Full Name" data-hi="पूरा नाम">Full Name</label>
+              <input id="reg-name" type="text" required placeholder="e.g. Rajeshwar Verma" class="w-full min-h-[50px] px-4 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary" />
+            </div>
+            <div>
+              <label for="reg-phone" class="block text-sm font-semibold text-light-on-surface mb-1.5" data-en="Mobile Number" data-hi="मोबाइल नंबर">Mobile Number</label>
+              <input id="reg-phone" type="tel" required placeholder="+91 98765 43210" class="w-full min-h-[50px] px-4 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary" />
+            </div>
+          </div>
+
+          <div>
+            <label for="reg-email" class="block text-sm font-semibold text-light-on-surface mb-1.5" data-en="Email Address" data-hi="ईमेल पता">Email Address</label>
+            <input id="reg-email" type="email" required placeholder="name@example.com" class="w-full min-h-[50px] px-4 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary" />
+          </div>
+
+          <div>
+            <label for="reg-role" class="block text-sm font-semibold text-light-on-surface mb-1.5" data-en="Your Role" data-hi="आपकी भूमिका">Your Role</label>
+            <select id="reg-role" class="w-full min-h-[50px] px-4 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary">
+              <option value="owner">Owner / Admin</option>
+              <option value="manager">Fleet Manager</option>
+              <option value="farmer">Farmer</option>
+              <option value="operator">Machine Operator</option>
+              <option value="mechanic">Mechanic</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="reg-password" class="block text-sm font-semibold text-light-on-surface mb-1.5" data-en="Create Password" data-hi="पासवर्ड बनाएँ">Create Password</label>
+            <div class="relative">
+              <input id="reg-password" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full min-h-[50px] pl-4 pr-12 rounded-xl border border-light-outline-variant bg-white text-[15px] focus:border-light-primary focus:ring-light-primary" />
+              <button type="button" onclick="togglePassword('reg-password', this)" aria-label="Show password" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-light-on-surface-variant hover:text-light-on-surface">
+                <i data-lucide="eye" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full min-h-[52px] rounded-xl bg-light-primary text-light-on-primary text-[15px] font-semibold hover:opacity-95 transition-opacity" data-en="Create Free Account" data-hi="निःशुल्क खाता बनाएँ">Create Free Account</button>
+
+          <p class="text-center text-sm text-light-on-surface-variant pt-1">
+            <span data-en="Already have an account?" data-hi="पहले से खाता है?">Already have an account?</span>
+            <button type="button" onclick="switchMode('login')" class="font-semibold text-light-primary hover:underline ml-1" data-en="Sign in" data-hi="साइन इन करें">Sign in</button>
+          </p>
+        </form>
+
+        <p class="text-xs text-center text-light-on-surface-variant pt-3 border-t border-light-outline-variant leading-relaxed" data-en="Local demo authentication stored in your browser. Connect Firebase Auth for live Google OAuth in production." data-hi="स्थानीय डेमो प्रमाणीकरण आपके ब्राउज़र में सहेजा जाता है। प्रोडक्शन के लिए Firebase Auth जोड़ें।">
+          Local demo authentication stored in your browser. Connect Firebase Auth for live Google OAuth in production.
+        </p>
+
+        <!-- Mobile/Tablet quick jump links -->
+        <div class="lg:hidden flex flex-wrap justify-center gap-2 pt-2">
+          <a href="../admin_dashboard/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant text-xs font-semibold text-light-on-surface-variant hover:text-light-primary">Admin</a>
+          <a href="../smart_booking_management/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant text-xs font-semibold text-light-on-surface-variant hover:text-light-primary">Booking</a>
+          <a href="../operator_mobile_dashboard/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant text-xs font-semibold text-light-on-surface-variant hover:text-light-primary">Operator</a>
+          <a href="../offline_first_sync_center/code.html" class="px-3 py-1.5 rounded-lg border border-light-outline-variant text-xs font-semibold text-light-on-surface-variant hover:text-light-primary">Sync</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Local Google Account Picker Modal -->
+  <div id="google-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+    <div class="w-full max-w-md bg-white border border-light-outline-variant rounded-2xl p-6 space-y-5 shadow-lg">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <h3 class="text-base font-semibold text-light-on-surface" data-en="Choose a Google account (Demo)" data-hi="Google खाता चुनें (डेमो)">Choose a Google account (Demo)</h3>
+        </div>
+        <button type="button" onclick="closeGoogleModal()" aria-label="Close" class="p-1 rounded text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <button type="button" onclick="completeGoogleSignIn('Rajeshwar Verma', 'rajeshwar.verma@gmail.com', 'owner')" class="w-full p-3 rounded-xl border border-light-outline-variant hover:bg-light-surface-container-low flex items-center gap-3 text-left transition-colors">
+          <span class="w-9 h-9 rounded-full bg-light-primary text-white text-sm font-semibold inline-flex items-center justify-center shrink-0">RV</span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-light-on-surface truncate">Rajeshwar Verma</p>
+            <p class="text-xs text-light-on-surface-variant truncate">rajeshwar.verma@gmail.com · Owner / Admin</p>
+          </div>
+        </button>
+        <button type="button" onclick="completeGoogleSignIn('Suresh Yadav', 'suresh.operator@gmail.com', 'operator')" class="w-full p-3 rounded-xl border border-light-outline-variant hover:bg-light-surface-container-low flex items-center gap-3 text-left transition-colors">
+          <span class="w-9 h-9 rounded-full bg-[#2563EB] text-white text-sm font-semibold inline-flex items-center justify-center shrink-0">SY</span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-light-on-surface truncate">Suresh Yadav</p>
+            <p class="text-xs text-light-on-surface-variant truncate">suresh.operator@gmail.com · Operator</p>
+          </div>
+        </button>
+        <button type="button" onclick="completeGoogleSignIn('Harpreet Singh', 'harpreet.farmer@gmail.com', 'farmer')" class="w-full p-3 rounded-xl border border-light-outline-variant hover:bg-light-surface-container-low flex items-center gap-3 text-left transition-colors">
+          <span class="w-9 h-9 rounded-full bg-[#16A34A] text-white text-sm font-semibold inline-flex items-center justify-center shrink-0">HS</span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-light-on-surface truncate">Harpreet Singh</p>
+            <p class="text-xs text-light-on-surface-variant truncate">harpreet.farmer@gmail.com · Farmer</p>
+          </div>
+        </button>
+      </div>
+
+      <form onsubmit="submitCustomGoogle(event)" class="pt-3 border-t border-light-outline-variant space-y-2.5">
+        <label for="google-custom-email" class="block text-xs font-medium text-light-on-surface-variant" data-en="Or enter any Gmail address:" data-hi="या कोई भी Gmail पता दर्ज करें:">Or enter any Gmail address:</label>
+        <div class="flex gap-2">
+          <input id="google-custom-email" type="email" required placeholder="you@gmail.com" class="flex-1 min-h-[40px] px-3 rounded-lg border border-light-outline-variant text-sm focus:border-light-primary focus:ring-light-primary" />
+          <button type="submit" class="px-4 min-h-[40px] rounded-lg bg-light-primary text-white text-sm font-medium hover:opacity-95" data-en="Continue" data-hi="आगे बढ़ें">Continue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../shared-state.js"></script>
+  <script>
+    const ROLE_META = {
+      owner: { en: 'Admin / Owner', hi: 'एडमिन / मालिक', dest: '../admin_dashboard/code.html' },
+      manager: { en: 'Fleet Manager', hi: 'फ्लीट प्रबंधक', dest: '../equipment_scheduling_calendar/code.html' },
+      farmer: { en: 'Farmer', hi: 'किसान', dest: '../smart_booking_management/code.html' },
+      operator: { en: 'Operator', hi: 'ऑपरेटर', dest: '../operator_mobile_dashboard/code.html' },
+      mechanic: { en: 'Mechanic', hi: 'मैकेनिक', dest: '../equipment_maintenance/code.html' }
+    };
+
+    let currentMode = 'login';
+
+    function initialsOf(name) {
+      return name.trim().split(/\s+/).slice(0, 2).map(w => w[0] ? w[0].toUpperCase() : '').join('') || 'U';
+    }
+
+    function showAlert(msg, isError) {
+      const box = document.getElementById('auth-alert');
+      box.hidden = false;
+      box.className = isError
+        ? 'p-3 rounded-lg border border-light-error bg-error-container text-on-error-container text-sm font-medium'
+        : 'p-3 rounded-lg border border-success bg-success-container text-on-success-container text-sm font-medium';
+      box.textContent = msg;
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('register-form');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+      const heading = document.getElementById('auth-heading');
+      const sub = document.getElementById('auth-sub');
+      const lang = document.documentElement.lang === 'hi' ? 'hi' : 'en';
+      document.getElementById('auth-alert').hidden = true;
+
+      if (mode === 'register') {
+        loginForm.hidden = true;
+        regForm.hidden = false;
+        tabReg.className = 'py-3 rounded-lg text-[15px] font-semibold bg-light-primary text-light-on-primary transition-colors';
+        tabLogin.className = 'py-3 rounded-lg text-[15px] font-semibold text-light-on-surface-variant hover:text-light-on-surface transition-colors';
+        heading.setAttribute('data-en', 'Create your DHARTI account');
+        heading.setAttribute('data-hi', 'अपना DHARTI खाता बनाएँ');
+        sub.setAttribute('data-en', 'Start managing machinery, bookings, and zero-GST billing.');
+        sub.setAttribute('data-hi', 'मशीनरी, बुकिंग और बिना जीएसटी बिलिंग शुरू करें।');
+      } else {
+        loginForm.hidden = false;
+        regForm.hidden = true;
+        tabLogin.className = 'py-3 rounded-lg text-[15px] font-semibold bg-light-primary text-light-on-primary transition-colors';
+        tabReg.className = 'py-3 rounded-lg text-[15px] font-semibold text-light-on-surface-variant hover:text-light-on-surface transition-colors';
+        heading.setAttribute('data-en', 'Welcome back to DHARTI');
+        heading.setAttribute('data-hi', 'DHARTI में वापस स्वागत है');
+        sub.setAttribute('data-en', 'Sign in with your account or Google to continue.');
+        sub.setAttribute('data-hi', 'जारी रखने के लिए अपने खाते या Google से साइन इन करें।');
+      }
+      heading.textContent = heading.getAttribute('data-' + lang);
+      sub.textContent = sub.getAttribute('data-' + lang);
+    }
+
+    function togglePassword(inputId, btn) {
+      const el = document.getElementById(inputId);
+      const isPwd = el.type === 'password';
+      el.type = isPwd ? 'text' : 'password';
+      btn.innerHTML = isPwd ? '<i data-lucide="eye-off" class="w-4 h-4"></i>' : '<i data-lucide="eye" class="w-4 h-4"></i>';
+      lucide.createIcons();
+    }
+
+    function showForgotTip() {
+      const lang = document.documentElement.lang === 'hi' ? 'hi' : 'en';
+      showAlert(lang === 'hi'
+        ? 'डेमो मोड: कोई भी पासवर्ड (4+ अक्षर) उपयोग करें या Google से साइन इन करें।'
+        : 'Demo mode: sign in with any password (4+ characters) or use Continue with Google.', false);
+    }
+
+    function saveAndRedirect(user) {
+      if (window.DHARTI && DHARTI.setUser) {
+        DHARTI.setUser(user);
+      } else {
+        try { localStorage.setItem('dharti_user', JSON.stringify(user)); } catch (e) {}
+      }
+      const meta = ROLE_META[user.role] || ROLE_META.owner;
+      showAlert('Signed in as ' + user.name + '. Redirecting…', false);
+      setTimeout(() => { window.location.href = meta.dest; }, 350);
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById('login-id').value.trim();
+      const registered = (window.DHARTI && DHARTI.getRegisteredUsers) ? DHARTI.getRegisteredUsers() : [];
+      const found = registered.find(u => u.email.toLowerCase() === id.toLowerCase() || (u.phone && u.phone.replace(/\s+/g, '') === id.replace(/\s+/g, '')));
+      if (found) {
+        saveAndRedirect(found);
+        return;
+      }
+      const derivedName = id.includes('@') ? id.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Rajeshwar Verma';
+      saveAndRedirect({
+        name: derivedName,
+        email: id,
+        initials: initialsOf(derivedName),
+        role: 'owner',
+        roleEn: ROLE_META.owner.en,
+        roleHi: ROLE_META.owner.hi,
+        provider: 'password'
+      });
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const meta = ROLE_META[role] || ROLE_META.owner;
+      const user = {
+        name,
+        phone,
+        email,
+        initials: initialsOf(name),
+        role,
+        roleEn: meta.en,
+        roleHi: meta.hi,
+        provider: 'password'
+      };
+      if (window.DHARTI && DHARTI.saveRegisteredUser) DHARTI.saveRegisteredUser(user);
+      saveAndRedirect(user);
+    }
+
+    function openGoogleModal() {
+      document.getElementById('google-modal').hidden = false;
+      lucide.createIcons();
+    }
+
+    function closeGoogleModal() {
+      document.getElementById('google-modal').hidden = true;
+    }
+
+    function completeGoogleSignIn(name, email, role) {
+      const meta = ROLE_META[role] || ROLE_META.owner;
+      closeGoogleModal();
+      saveAndRedirect({
+        name,
+        email,
+        initials: initialsOf(name),
+        role,
+        roleEn: meta.en,
+        roleHi: meta.hi,
+        provider: 'google'
+      });
+    }
+
+    function submitCustomGoogle(e) {
+      e.preventDefault();
+      const email = document.getElementById('google-custom-email').value.trim();
+      const name = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      completeGoogleSignIn(name, email, 'owner');
+    }
+
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-en][data-hi]').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+      document.getElementById('lang-en').className = lang === 'en' ? 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-light-primary text-light-on-primary transition-colors' : 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-light-on-surface-variant hover:text-light-on-surface transition-colors';
+      document.getElementById('lang-hi').className = lang === 'hi' ? 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-light-primary text-light-on-primary transition-colors' : 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-light-on-surface-variant hover:text-light-on-surface transition-colors';
+      try { localStorage.setItem('dharti_lang', lang); } catch (e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'register') switchMode('register');
+      try { if (localStorage.getItem('dharti_lang') === 'hi') setLang('hi'); } catch (e) {}
+    });
+  </script>
+</body>
+</html>

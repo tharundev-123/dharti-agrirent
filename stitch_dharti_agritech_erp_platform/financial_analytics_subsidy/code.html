@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Financial Analytics &amp; Subsidy — DHARTI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-green': '#166534',
+        'fresh-green': '#22C55E',
+        'warning': '#F59E0B',
+        'on-warning': '#17251D',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'offline': '#EA580C',
+        'on-offline': '#212121',
+        'offline-container': '#FFEDD5',
+        'on-offline-container': '#7C2D12',
+        'syncing': '#2563EB',
+        'on-syncing': '#FFFFFF',
+        'syncing-container': '#DBEAFE',
+        'on-syncing-container': '#1E3A8A',
+        'light-primary': '#166534',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DCFCE7',
+        'light-on-primary-container': '#14532D',
+        'light-secondary': '#22C55E',
+        'light-on-secondary': '#05200E',
+        'light-secondary-container': '#EBF9EE',
+        'light-on-secondary-container': '#166534',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#F8FAF7',
+        'light-on-background': '#17251D',
+        'light-surface': '#F8FAF7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5EE',
+        'light-surface-container': '#E8EFE4',
+        'light-surface-container-high': '#DCE5D7',
+        'light-on-surface': '#17251D',
+        'light-on-surface-variant': '#46584D',
+        'light-outline': '#728479',
+        'light-outline-variant': '#D4DFD1',
+        'light-inverse-surface': '#17251D',
+        'light-inverse-on-surface': '#F8FAF7',
+        'dark-primary': '#4ADE80',
+        'dark-on-primary': '#05200E',
+        'dark-primary-container': '#14532D',
+        'dark-on-primary-container': '#DCFCE7',
+        'dark-secondary': '#22C55E',
+        'dark-on-secondary': '#05200E',
+        'dark-secondary-container': '#1B3621',
+        'dark-on-secondary-container': '#BBF7D0',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-background': '#0E1410',
+        'dark-on-background': '#E8EFE4',
+        'dark-surface': '#0E1410',
+        'dark-surface-container-lowest': '#151D17',
+        'dark-surface-container-low': '#1A241D',
+        'dark-surface-container': '#212D25',
+        'dark-surface-container-high': '#2A382E',
+        'dark-on-surface': '#E8EFE4',
+        'dark-on-surface-variant': '#A6B8AC',
+        'dark-outline': '#6E8074',
+        'dark-outline-variant': '#2E3D33',
+        'dark-inverse-surface': '#E8EFE4',
+        'dark-inverse-on-surface': '#17251D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'headline': ['"Outfit"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'title': ['"Outfit"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-lift': '220ms',
+        'surface-enter': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-lift': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif; }
+    h1, h2, h3, .font-display, .font-headline, .font-title { font-family: 'Outfit', 'Noto Sans Devanagari', sans-serif; }
+    .card-3d { transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), box-shadow 220ms cubic-bezier(0.2, 0, 0, 1); }
+    .card-3d:hover { transform: translateY(-2px); border-color: #166534; box-shadow: 0 10px 22px -10px rgba(22, 101, 52, 0.14); }
+    
+    [hidden] { display: none !important; }
+  </style>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+</head>
+<body class="min-h-screen bg-white text-light-on-surface font-body antialiased" data-stitch-vh="min-h-screen===min-h-screen">
+<div id="mobile-nav" hidden class="lg:hidden fixed inset-0 z-40 flex"><div class="fixed inset-0 bg-black/40" onclick="document.getElementById('mobile-nav').hidden=true"></div><aside class="relative z-10 w-64 max-w-[80vw] bg-light-surface-container-lowest h-full p-4 flex flex-col gap-2 border-r border-light-outline-variant overflow-y-auto"><div class="flex items-center justify-between pb-3 mb-2 border-b border-light-outline-variant"><a href="../dharti_landing_page/code.html" class="flex items-center gap-2.5"><span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary"><i data-lucide="sprout" class="w-4 h-4"></i></span><span class="font-headline text-title-lg text-light-on-surface">DHARTI</span></a><button type="button" aria-label="Close navigation" onclick="document.getElementById('mobile-nav').hidden=true" class="p-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low"><i data-lucide="x" class="w-5 h-5"></i></button></div><a href="../admin_dashboard/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</span></a><a href="../smart_booking_management/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="calendar-plus" class="w-4 h-4"></i><span data-en="Bookings" data-hi="बुकिंग">Bookings</span></a><a href="../equipment_scheduling_calendar/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="calendar-days" class="w-4 h-4"></i><span data-en="Scheduling" data-hi="शेड्यूलिंग">Scheduling</span></a><a href="../operator_mobile_dashboard/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="smartphone" class="w-4 h-4"></i><span data-en="Operators" data-hi="ऑपरेटर">Operators</span></a><a href="../billing_payments/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="indian-rupee" class="w-4 h-4"></i><span data-en="Billing &amp; Payments" data-hi="बिलिंग और भुगतान">Billing &amp; Payments</span></a><a href="../equipment_maintenance/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="wrench" class="w-4 h-4"></i><span data-en="Maintenance" data-hi="रखरखाव">Maintenance</span></a><a href="../financial_analytics_subsidy/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-light-primary-container text-light-on-primary-container font-label text-label-lg"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span data-en="Analytics" data-hi="एनालिटिक्स">Analytics</span></a><a href="../offline_first_sync_center/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="refresh-cw" class="w-4 h-4"></i><span data-en="Offline Mode" data-hi="ऑफलाइन मोड">Offline Mode</span></a><a href="../dharti_landing_page/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><i data-lucide="home" class="w-4 h-4"></i><span data-en="Home Page" data-hi="मुख्य पृष्ठ">Home Page</span></a></aside></div>
+  <div class="min-h-screen flex" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Shared Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-white border-r border-light-outline-variant min-h-screen" data-stitch-vh="min-h-screen===min-h-screen">
+      <a href="../dharti_landing_page/code.html" title="Back to DHARTI Home" class="h-[72px] px-5 flex items-center gap-3 border-b border-light-outline-variant hover:bg-light-surface-container-low transition-colors">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+          <i data-lucide="sprout" class="w-4 h-4"></i>
+        </span>
+        <div>
+          <span class="font-headline text-title-lg text-light-on-surface block leading-none">DHARTI</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-en="Owner ERP" data-hi="मालिक ईआरपी">Owner ERP</span>
+        </a>
+      </div>
+      <nav class="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
+        <a href="../admin_dashboard/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</span>
+        </a>
+        <a href="../smart_booking_management/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="calendar-plus" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Bookings" data-hi="बुकिंग">Bookings</span>
+        </a>
+        <a href="../equipment_scheduling_calendar/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="calendar-range" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Scheduling" data-hi="शेड्यूलिंग">Scheduling</span>
+        </a>
+        <a href="../operator_mobile_dashboard/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Operators" data-hi="ऑपरेटर">Operators</span>
+        </a>
+        <a href="../billing_payments/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="indian-rupee" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Billing &amp; Payments" data-hi="बिलिंग और भुगतान">Billing &amp; Payments</span>
+        </a>
+        <a href="../equipment_maintenance/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Maintenance" data-hi="रखरखाव">Maintenance</span>
+        </a>
+        <a href="../financial_analytics_subsidy/code.html" class="flex items-center gap-3 px-3 py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span data-en="Analytics" data-hi="वित्तीय विश्लेषण">Analytics</span>
+        </a>
+        <a href="../offline_first_sync_center/code.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-label text-label-lg">
+          <span class="flex items-center gap-3">
+            <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+            <span data-en="Offline Mode" data-hi="ऑफलाइन मोड">Offline Mode</span>
+          </span>
+          <span class="px-2 py-0.5 rounded-full bg-offline-container text-on-offline-container font-label text-label-sm tabular-nums">5</span>
+        </a>
+      </nav>
+    <div class="mt-auto p-4 border-t border-light-outline-variant" data-user-panel="1"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0"><span data-user-initials class="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">RV</span><div class="min-w-0"><p data-user-name class="font-title text-title-md text-light-on-surface truncate">Rajeshwar Verma</p><p data-user-role class="font-label text-label-sm text-light-on-surface-variant truncate" data-en="Admin / Owner" data-hi="एडमिन / मालिक">Admin / Owner</p></div></div><a href="../auth/code.html?mode=login" onclick="if(window.DHARTI)DHARTI.signOut()" title="Sign out / Switch account" class="shrink-0 p-2 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-error transition-colors" aria-label="Sign out"><i data-lucide="log-out" class="w-4 h-4"></i></a></div></div></aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 h-[72px] bg-white border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3"><button type="button" onclick="document.getElementById(\'mobile-nav\').hidden=false" aria-label="Toggle navigation" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant text-light-on-surface"><i data-lucide="menu" class="w-5 h-5"></i></button><h1 class="font-headline text-title-lg lg:text-headline-md text-light-on-surface" data-en="Financial Analytics &amp; Subsidy" data-hi="वित्तीय विश्लेषण और सब्सिडी">Financial Analytics &amp; Subsidy</h1></div>
+        <div class="flex items-center gap-2.5">
+          <button onclick="exportSummaryCSV()"  type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span data-en="Export PDF / Excel" data-hi="पीडीएफ / एक्सेल डाउनलोड">Export PDF / Excel</span>
+          </button>
+          <div class="inline-flex items-center rounded border border-light-outline-variant bg-white p-0.5">
+            <button type="button" id="lang-en" onclick="setLang(&#39;en&#39;)" class="px-2.5 py-1 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary">English</button>
+            <button type="button" id="lang-hi" onclick="setLang(&#39;hi&#39;)" class="px-2.5 py-1 rounded-sm font-label text-label-sm text-light-on-surface-variant">हिन्दी</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6 w-full w-full mx-auto flex flex-col gap-6">
+        <!-- P&L Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <article class="card-3d bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Total Season Revenue" data-hi="कुल सीज़न आय">Total Season Revenue</p>
+            <p class="font-headline text-headline-lg text-light-on-surface tabular-nums mt-1">₹9,72,500</p>
+            <p class="font-label text-label-sm text-light-primary mt-1" data-en="+18% vs last season" data-hi="पिछले सीज़न से +18%">+18% vs last season</p>
+          </article>
+          <article class="card-3d bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Fuel &amp; Operator Expenses" data-hi="डीजल और ऑपरेटर खर्च">Fuel &amp; Operator Expenses</p>
+            <p class="font-headline text-headline-lg text-light-on-surface tabular-nums mt-1">₹3,84,200</p>
+            <p class="font-label text-label-sm text-light-on-surface-variant mt-1" data-en="Diesel ₹2.4L • Wages ₹1.44L" data-hi="डीजल ₹2.4L • वेतन ₹1.44L">Diesel ₹2.4L • Wages ₹1.44L</p>
+          </article>
+          <article class="card-3d bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Net Profit" data-hi="शुद्ध लाभ">Net Profit</p>
+            <p class="font-headline text-headline-lg text-light-primary tabular-nums mt-1">₹5,88,300</p>
+            <p class="font-label text-label-sm text-light-primary mt-1 tabular-nums">60.5% margin</p>
+          </article>
+          <article class="card-3d bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Tractor Loan EMI Due" data-hi="ट्रैक्टर लोन ईएमआई">Tractor Loan EMI Due</p>
+            <p class="font-headline text-headline-lg text-light-on-surface tabular-nums mt-1">₹42,000</p>
+            <p class="font-label text-label-sm text-on-warning-container mt-1" data-en="Due 05 Jan 2027 (3 Tractors)" data-hi="05 जनवरी 2027 तक (3 ट्रैक्टर)">Due 05 Jan 2027 (3 Tractors)</p>
+          </article>
+        </section>
+
+        <!-- Dedicated 40% Government Harvester Subsidy Module -->
+        <section class="bg-light-surface-container-lowest border border-light-primary/30 rounded-lg p-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-light-primary-container text-light-on-primary-container">
+                <i data-lucide="landmark" class="w-5 h-5"></i>
+              </span>
+              <div>
+                <h2 class="font-title text-title-lg text-light-on-surface" data-en="40% Government Harvester Subsidy Tracking" data-hi="40% सरकारी हार्वेस्टर सब्सिडी ट्रैकिंग">40% Government Harvester Subsidy Tracking</h2>
+                <p class="font-label text-label-sm text-light-on-surface-variant" data-en="SMAM Custom Hiring Center Scheme • 2 Combine Harvesters" data-hi="SMAM कस्टम हायरिंग सेंटर योजना • 2 कंबाइन हार्वेस्टर">SMAM Custom Hiring Center Scheme • 2 Combine Harvesters</p>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-en="Disbursement Active" data-hi="वितरण सक्रिय">Disbursement Active</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="p-4 rounded bg-light-surface-container-low">
+              <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Total Harvester Cost" data-hi="कुल हार्वेस्टर लागत">Total Harvester Cost</p>
+              <p class="font-headline text-headline-md text-light-on-surface tabular-nums mt-1">₹44,00,000</p>
+            </div>
+            <div class="p-4 rounded bg-light-primary-container/60">
+              <p class="font-label text-label-sm text-light-on-primary-container" data-en="Eligible 40% Subsidy" data-hi="पात्र 40% सब्सिडी">Eligible 40% Subsidy</p>
+              <p class="font-headline text-headline-md text-light-on-primary-container tabular-nums mt-1">₹17,60,000</p>
+            </div>
+            <div class="p-4 rounded bg-success-container/60">
+              <p class="font-label text-label-sm text-on-success-container" data-en="Received (CH-01)" data-hi="प्राप्त राशि (CH-01)">Received (CH-01)</p>
+              <p class="font-headline text-headline-md text-on-success-container tabular-nums mt-1">₹8,80,000</p>
+            </div>
+            <div class="p-4 rounded bg-warning-container/60">
+              <p class="font-label text-label-sm text-on-warning-container" data-en="Pending Claim (CH-02)" data-hi="लंबित दावा (CH-02)">Pending Claim (CH-02)</p>
+              <p class="font-headline text-headline-md text-on-warning-container tabular-nums mt-1">₹8,80,000</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Revenue by Village & Idle Equipment -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6">
+            <h2 class="font-title text-title-lg text-light-on-surface mb-4" data-en="Top Revenue by Village (40 Villages)" data-hi="गाँव के अनुसार शीर्ष आय (40 गाँव)">Top Revenue by Village (40 Villages)</h2>
+            <div class="flex flex-col gap-3.5">
+              <div>
+                <div class="flex justify-between font-label text-label-sm mb-1"><span>Sonpur</span><span class="tabular-nums">₹2,14,000</span></div>
+                <div class="w-full h-2 bg-light-surface-container rounded-full"><div class="h-full bg-light-primary rounded-full" style="width: 90%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-label-sm mb-1"><span>Berasia</span><span class="tabular-nums">₹1,82,500</span></div>
+                <div class="w-full h-2 bg-light-surface-container rounded-full"><div class="h-full bg-light-primary rounded-full" style="width: 76%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-label-sm mb-1"><span>Rampur</span><span class="tabular-nums">₹1,45,000</span></div>
+                <div class="w-full h-2 bg-light-surface-container rounded-full"><div class="h-full bg-light-secondary rounded-full" style="width: 62%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-label-sm mb-1"><span>Kishanpur</span><span class="tabular-nums">₹1,18,000</span></div>
+                <div class="w-full h-2 bg-light-surface-container rounded-full"><div class="h-full bg-light-primary rounded-full" style="width: 48%"></div></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6">
+            <h2 class="font-title text-title-lg text-light-on-surface mb-4" data-en="Idle Equipment &amp; Utilisation Watch" data-hi="निष्क्रिय मशीनें और उपयोग निगरानी">Idle Equipment &amp; Utilisation Watch</h2>
+            <div class="flex flex-col gap-3">
+              <div class="p-3.5 rounded bg-warning-container/50 flex items-center justify-between">
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface">Straw Reaper (SR-02)</p>
+                  <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Idle for 9 days • Off-peak crop cycle" data-hi="9 दिनों से निष्क्रिय • ऑफ-पीक सीज़न">Idle for 9 days • Off-peak crop cycle</p>
+                </div>
+                <span class="font-mono text-mono-md text-on-warning-container tabular-nums">34%</span>
+              </div>
+              <div class="p-3.5 rounded bg-light-surface-container-low flex items-center justify-between">
+                <div>
+                  <p class="font-title text-title-md text-light-on-surface">Seed Drill (SD-05)</p>
+                  <p class="font-label text-label-sm text-light-on-surface-variant" data-en="Available at Sehore Yard" data-hi="सीहोर यार्ड में उपलब्ध">Available at Sehore Yard</p>
+                </div>
+                <span class="font-mono text-mono-md text-light-primary tabular-nums">62%</span>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-en][data-hi]').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+      document.getElementById('lang-en').className = lang === 'en' ? 'px-2.5 py-1 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary' : 'px-2.5 py-1 rounded-sm font-label text-label-sm text-light-on-surface-variant';
+      document.getElementById('lang-hi').className = lang === 'hi' ? 'px-2.5 py-1 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary' : 'px-2.5 py-1 rounded-sm font-label text-label-sm text-light-on-surface-variant';
+      try { localStorage.setItem('dharti_lang', lang); } catch (e) {}
+    }
+    function exportSummaryCSV() {
+      const rows = [
+        ['Metric', 'Value'],
+        ['Total Season Revenue', '972500'],
+        ['Fuel & Operator Expenses', '384200'],
+        ['Net Profit', '588300'],
+        ['Tractor Loan EMI Due', '42000'],
+        ['Harvester Eligible 40% Subsidy', '1760000'],
+        ['Subsidy Received (CH-01)', '880000'],
+        ['Pending Claim (CH-02)', '880000']
+      ];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'dharti-financial-summary.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      if (window.DHARTI) DHARTI.showToast('Financial summary downloaded as CSV.', 'वित्तीय सारांश CSV के रूप में डाउनलोड किया गया।', 'success');
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      try { if (localStorage.getItem('dharti_lang') === 'hi') setLang('hi'); } catch (e) {}
+    });
+  </script>
+
+
+<script src="../shared-state.js"></script>
+</body></html>
