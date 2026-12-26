@@ -8,6 +8,7 @@ from database import get_db
 bills_bp = Blueprint("bills", __name__)
 
 ALLOWED_PAYMENT_MODES = ("cash", "upi", "bank")
+ALLOWED_BILL_STATUSES = ("unpaid", "partial", "paid")
 
 
 def _parse_int_id(value):
@@ -154,6 +155,85 @@ def _fetch_bill_details(conn, bill_id):
         "job_log": job_log,
         "payments": payments,
     }
+
+
+@bills_bp.route("/api/bills", methods=["GET"])
+def list_bills():
+    """List bills with payment totals, balance due, and optional filters."""
+    status = request.args.get("status", "").strip().lower()
+    raw_farmer_id = request.args.get("farmer_id", "").strip()
+    village = request.args.get("village", "").strip()
+
+    clauses = []
+    params = []
+
+    if status:
+        if status not in ALLOWED_BILL_STATUSES:
+            return jsonify({"error": "Invalid status. Use unpaid, partial, or paid."}), 400
+        clauses.append("bl.status = ?")
+        params.append(status)
+
+    if raw_farmer_id:
+        farmer_id = _parse_int_id(raw_farmer_id)
+        if not farmer_id:
+            return jsonify({"error": "farmer_id must be a positive integer."}), 400
+        clauses.append("bl.farmer_id = ?")
+        params.append(farmer_id)
+
+    if village:
+        clauses.append("LOWER(f.village) = LOWER(?)")
+        params.append(village)
+
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT
+                bl.id,
+                bl.booking_id,
+                bl.farmer_id,
+                f.name AS farmer_name,
+                f.village AS farmer_village,
+                m.id AS machine_id,
+                m.name AS machine_name,
+                m.type AS machine_type,
+                m.rate AS machine_rate,
+                m.unit AS machine_unit,
+                bl.bill_date,
+                bl.amount,
+                COALESCE(p.total_paid, 0) AS total_paid,
+                bl.status
+            FROM bills bl
+            JOIN farmers f ON f.id = bl.farmer_id
+            JOIN bookings b ON b.id = bl.booking_id
+            JOIN machines m ON m.id = b.machine_id
+            LEFT JOIN (
+                SELECT bill_id, SUM(amount) AS total_paid
+                FROM payments
+                GROUP BY bill_id
+            ) p ON p.bill_id = bl.id
+            {where_sql}
+            ORDER BY bl.bill_date DESC, bl.id DESC
+            """,
+            params,
+        ).fetchall()
+    finally:
+        conn.close()
+
+    bills = []
+    for row in rows:
+        item = dict(row)
+        amount = round(float(item["amount"]), 2)
+        total_paid = round(float(item["total_paid"]), 2)
+        item["amount"] = amount
+        item["gst"] = 0
+        item["total_paid"] = total_paid
+        item["balance_due"] = round(max(amount - total_paid, 0.0), 2)
+        bills.append(item)
+
+    return jsonify({"bills": bills}), 200
 
 
 @bills_bp.route("/api/bills/<int:bill_id>", methods=["GET"])

@@ -35,10 +35,11 @@ dharti-agrirent/
 ├── seed.py                 # Populates realistic Indore-area sample data
 ├── routes/
 │   ├── __init__.py         # Package marker
-│   ├── farmers.py          # `farmers_bp`: POST /api/farmers (farmer + initial field)
-│   ├── bookings.py         # `bookings_bp`: POST /api/bookings (409 conflict + travel time)
-│   ├── jobs.py             # `jobs_bp`: POST /api/jobs/{id}/log (meters, acres, photo + auto-bill)
-│   └── bills.py            # `bills_bp`: GET /api/bills/{id} and POST /api/payments
+│   ├── farmers.py          # `farmers_bp`: GET/POST /api/farmers (with fields)
+│   ├── fleet.py            # `fleet_bp`: GET /api/machines & GET /api/operators
+│   ├── bookings.py         # `bookings_bp`: GET/POST /api/bookings (409 conflict + travel time)
+│   ├── jobs.py             # `jobs_bp`: POST /api/jobs/{id}/log & GET /uploads/<filename>
+│   └── bills.py            # `bills_bp`: GET /api/bills, GET /api/bills/{id}, POST /api/payments
 ├── uploads/                # Uploaded job meter/work photos (created on upload, gitignored)
 ├── templates/
 │   └── dashboard.html      # Plain HTML owner dashboard page
@@ -92,10 +93,16 @@ Database file defaults to `dharti.db` (overridable via `DHARTI_DB_PATH`).
   - Busy vs idle vs maintenance machine lists
   - Per-machine income, diesel cost, and profit table
 - `GET /api/dashboard?period=today|week|season` returns HTTP `200` with JSON data; invalid periods return HTTP `400`.
-- All 4 route blueprints in `routes/` are registered in `app.py` and verified against a temporary seeded database:
+- All 5 route blueprints in `routes/` are registered in `app.py` and verified against a temporary seeded database:
+  - `GET /api/farmers` lists farmers with nested `fields` (optional `?village=`).
   - `POST /api/farmers` creates a farmer + initial field in one transaction (`201`; `400` on missing/invalid data).
-  - `POST /api/bookings` rejects overlapping machine or operator bookings including travel time buffer (default `30` min, overridable via `travel_minutes`) and maintenance machines with `409`.
+  - `GET /api/machines` lists machines (optional `?type=`, `?status=idle|busy|maintenance`).
+  - `GET /api/operators` lists operators (optional `?active=1|0|true|false`).
+  - `GET /api/bookings` lists bookings joined with farmer, field, machine, and operator details (optional `?status=`, `?machine_id=`, `?operator_id=`, `?farmer_id=`, `?date=YYYY-MM-DD`).
+  - `POST /api/bookings` requires `operator_id` except for day-rate machines (`unit = 'day'`), and rejects overlapping machine/operator bookings including travel time buffer (default `30` min, overridable via `travel_minutes`) and maintenance machines with `409`.
   - `POST /api/jobs/<booking_id>/log` records `start_hour_meter`, `end_hour_meter`, `acres_covered`, and optional photo (`jpg`/`jpeg`/`png`/`webp` saved in `uploads/`), stores meter/photo details as JSON inside `job_logs.notes` (no table changes), marks the booking `completed`, and auto-generates an unpaid bill from `machines.rate` / `machines.unit` with **no GST**.
+  - `GET /uploads/<filename>` safely serves uploaded photos from `uploads/` (blocks invalid extensions and path traversal).
+  - `GET /api/bills` lists bills with `total_paid`, `balance_due`, and `gst: 0` (optional `?status=unpaid|partial|paid`, `?farmer_id=`, `?village=`).
   - `GET /api/bills/<bill_id>` returns full bill breakdown, machine rate, job log (unpacking JSON notes or seeded plain text), payments, `total_paid`, `balance_due`, and `gst: 0`.
   - `POST /api/payments` validates amount & mode (`cash` | `upi` | `bank`), blocks overpayments (`400`) and already-paid bills (`409`), and updates bill status `unpaid` → `partial` → `paid`.
 
@@ -103,8 +110,7 @@ Database file defaults to `dharti.db` (overridable via `DHARTI_DB_PATH`).
 
 ## 5. What Is Left (For Teammates)
 
-- **Booking management extras** (list, update, cancel bookings) in `routes/bookings.py`.
-- **Farmer / field / machine / operator list & lookup routes** for dropdowns in the frontend.
+- **Booking management extras** (update, cancel bookings) in `routes/bookings.py`.
 - **Operator screens** (view assigned jobs, log `job_logs`, diesel refills, and tool checkouts/returns).
 - **Voice features** (if part of the hackathon demo).
 
@@ -117,9 +123,15 @@ Database file defaults to `dharti.db` (overridable via `DHARTI_DB_PATH`).
 | --- | --- | --- | --- |
 | `GET /` | — | `200` | Renders the HTML owner dashboard page. |
 | `GET /api/dashboard` | `?period=today\|week\|season` (default: `season`) | `200`, `400` | Returns summary totals, `machines`, `fleet_status`, and `dues_by_village`. |
+| `GET /api/farmers` | `?village=` | `200` | Lists all farmers with nested `fields` arrays. |
 | `POST /api/farmers` | JSON: `{ name, phone, village, field: { acres, crop, location_note? } }` | `201`, `400` | Creates a farmer and their first field in one transaction. |
-| `POST /api/bookings` | JSON: `{ farmer_id, field_id, machine_id, operator_id?, start_time, end_time, travel_minutes?, status? }` | `201`, `400`, `404`, `409` | Creates a booking (`confirmed` by default). Accepts local ISO timestamps (`YYYY-MM-DD HH:MM[:SS]` or `T`). Enforces a `30` min default travel buffer (override with `travel_minutes`). Returns `409` on machine/operator overlap or maintenance. |
-| `POST /api/jobs/<booking_id>/log` | `multipart/form-data` or JSON: `start_hour_meter`, `end_hour_meter`, `acres_covered` (or `acres`), `days?`, `operator_id?`, `work_date?`, `notes?`, `photo?` | `201`, `400`, `404`, `409` | Logs completed job (extra meter/photo metadata stored as JSON in `job_logs.notes`; uploaded photo saved to `uploads/`), marks booking `completed`, and creates an unpaid bill using `machines.rate` & `machines.unit` (no GST). |
+| `GET /api/machines` | `?type=`, `?status=idle\|busy\|maintenance` | `200`, `400` | Lists machines with rates, units, and status. |
+| `GET /api/operators` | `?active=1\|0\|true\|false` | `200`, `400` | Lists operators and active status. |
+| `GET /api/bookings` | `?status=`, `?machine_id=`, `?operator_id=`, `?farmer_id=`, `?date=YYYY-MM-DD` | `200`, `400` | Lists bookings with farmer, field, machine, and operator details (`LEFT JOIN` for operator-less day-rate tool bookings). |
+| `POST /api/bookings` | JSON: `{ farmer_id, field_id, machine_id, operator_id?, start_time, end_time, travel_minutes?, status? }` | `201`, `400`, `404`, `409` | Creates a booking (`confirmed` by default). **`operator_id` is required except for day-rate tools (`machines.unit == 'day'`).** Accepts local ISO timestamps (`YYYY-MM-DD HH:MM[:SS]` or `T`). Enforces a `30` min default travel buffer (override with `travel_minutes`). Returns `409` on machine/operator overlap or maintenance. |
+| `POST /api/jobs/<booking_id>/log` | `multipart/form-data` or JSON: `start_hour_meter`, `end_hour_meter`, `acres_covered` (or `acres`), `days?`, `operator_id?`, `work_date?`, `notes?`, `photo?` | `201`, `400`, `404`, `409` | Logs completed job (extra meter/photo metadata stored as JSON in `job_logs.notes`; uploaded photo saved to `uploads/`), marks booking `completed`, and creates an unpaid bill using `machines.rate` & `machines.unit` (no GST). Note: `job_logs.operator_id` is `NOT NULL`, so pass `operator_id` when logging a day-rate booking that had none. |
+| `GET /uploads/<filename>` | — | `200`, `400`, `404` | Serves uploaded job photos (`jpg`, `jpeg`, `png`, `webp`) directly from `uploads/`. |
+| `GET /api/bills` | `?status=unpaid\|partial\|paid`, `?farmer_id=`, `?village=` | `200`, `400` | Lists bills with farmer/machine details, `total_paid`, `balance_due`, and `gst: 0`. |
 | `GET /api/bills/<bill_id>` | — | `200`, `404` | Returns full bill details, farmer, field, machine rate, job log, payments list, `total_paid`, `balance_due`, and `gst: 0`. |
 | `POST /api/payments` | JSON: `{ bill_id, amount, mode, payment_date? }` (`mode`: `cash` \| `upi` \| `bank`) | `201`, `400`, `404`, `409` | Records a payment, prevents overpayment, and updates `bills.status` (`unpaid` → `partial` → `paid`). |
 

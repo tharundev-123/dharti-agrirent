@@ -3,7 +3,7 @@ import math
 import os
 import uuid
 from datetime import date
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_from_directory
 from werkzeug.utils import secure_filename
 
 from database import get_db
@@ -59,6 +59,20 @@ def _save_photo(file_storage, booking_id):
     abs_path = os.path.join(UPLOAD_DIR, unique_name)
     file_storage.save(abs_path)
     return f"uploads/{unique_name}", None
+
+
+@jobs_bp.route("/uploads/<filename>", methods=["GET"])
+def view_uploaded_photo(filename):
+    """Serve an uploaded job photo safely from uploads/."""
+    safe_name = secure_filename(filename)
+    if filename != safe_name or not _has_allowed_extension(safe_name):
+        return jsonify({"error": "Invalid photo filename."}), 400
+
+    abs_path = os.path.join(UPLOAD_DIR, safe_name)
+    if not os.path.isfile(abs_path):
+        return jsonify({"error": "Photo not found."}), 404
+
+    return send_from_directory(UPLOAD_DIR, safe_name)
 
 
 @jobs_bp.route("/api/jobs/<int:booking_id>/log", methods=["POST"])

@@ -27,6 +27,48 @@ def _parse_positive_number(value):
     return num
 
 
+@farmers_bp.route("/api/farmers", methods=["GET"])
+def list_farmers():
+    """List all farmers together with their fields (optional ?village= filter)."""
+    village = request.args.get("village", "").strip()
+
+    conn = get_db()
+    try:
+        if village:
+            farmer_rows = conn.execute(
+                """
+                SELECT id, name, phone, village, created_at
+                FROM farmers
+                WHERE LOWER(village) = LOWER(?)
+                ORDER BY id ASC
+                """,
+                (village,),
+            ).fetchall()
+        else:
+            farmer_rows = conn.execute(
+                "SELECT id, name, phone, village, created_at FROM farmers ORDER BY id ASC"
+            ).fetchall()
+
+        field_rows = conn.execute(
+            "SELECT id, farmer_id, acres, crop, location_note FROM fields ORDER BY id ASC"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    fields_by_farmer = {}
+    for field in field_rows:
+        f_dict = dict(field)
+        fields_by_farmer.setdefault(f_dict["farmer_id"], []).append(f_dict)
+
+    farmers = []
+    for row in farmer_rows:
+        farmer = dict(row)
+        farmer["fields"] = fields_by_farmer.get(farmer["id"], [])
+        farmers.append(farmer)
+
+    return jsonify({"farmers": farmers}), 200
+
+
 @farmers_bp.route("/api/farmers", methods=["POST"])
 def create_farmer():
     """Create a farmer together with their first field in one transaction."""
