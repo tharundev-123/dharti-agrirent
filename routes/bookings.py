@@ -130,7 +130,7 @@ def create_booking():
         # For farmer bookings (non-day-rate), server automatically picks the first free active operator
         if user["role"] == "farmer" and machine["unit"] != "day" and operator_id is None:
             active_ops = conn.execute(
-                "SELECT id, name FROM operators WHERE active = 1 ORDER BY id ASC"
+                "SELECT id, name FROM operators WHERE active = 1 AND TRIM(COALESCE(phone, '')) != '' ORDER BY id ASC"
             ).fetchall()
             for op in active_ops:
                 op_bookings = conn.execute(
