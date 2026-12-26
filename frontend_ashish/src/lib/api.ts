@@ -17,6 +17,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   try {
     res = await fetch(url, {
       ...options,
+      credentials: "include",
       cache: "no-store",
     });
   } catch {
@@ -51,6 +52,21 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 // ---------- Types matching routes/*.py exactly ----------
+
+export type AuthRole = "admin" | "operator" | "farmer";
+export type AuthStatus = "pending" | "approved" | "rejected";
+
+export interface ApiAuthUser {
+  id: number;
+  phone: string;
+  role: AuthRole;
+  status: AuthStatus;
+  farmer_id: number | null;
+  operator_id: number | null;
+  name: string;
+  village: string;
+  created_at: string;
+}
 
 export interface ApiField {
   id: number;
@@ -310,6 +326,76 @@ export interface ApiDashboardResponse {
 // ---------- Endpoint functions ----------
 
 export const api = {
+  getMe() {
+    return request<{ user: ApiAuthUser }>("/api/auth/me");
+  },
+
+  login(payload: { phone: string; password: string; role: AuthRole }) {
+    return request<{ user: ApiAuthUser }>("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  registerUser(payload: {
+    role: AuthRole;
+    name: string;
+    phone: string;
+    password: string;
+    village?: string;
+    field?: {
+      acres: number;
+      crop: string;
+      location_note?: string | null;
+    };
+  }) {
+    return request<{ user: ApiAuthUser; field?: ApiField; message?: string }>("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listUsers(status?: AuthStatus) {
+    const qs = status ? `?status=${status}` : "";
+    return request<{ users: ApiAuthUser[] }>(`/api/auth/users${qs}`);
+  },
+
+  approveUser(userId: number, operatorId?: number | null) {
+    return request<{ user: ApiAuthUser }>(`/api/auth/users/${userId}/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(operatorId ? { operator_id: operatorId } : {}),
+    });
+  },
+
+  rejectUser(userId: number) {
+    return request<{ user: ApiAuthUser }>(`/api/auth/users/${userId}/reject`, {
+      method: "POST",
+    });
+  },
+
+  logout() {
+    return request<{ ok: boolean }>("/api/auth/logout", {
+      method: "POST",
+    });
+  },
+
+  createOperatorAccount(payload: {
+    name?: string;
+    phone: string;
+    password: string;
+    operator_id?: number | null;
+    license_no?: string | null;
+  }) {
+    return request<{ user: ApiAuthUser }>("/api/auth/operators", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
   getDashboard(period: "today" | "week" | "season" = "season") {
     return request<ApiDashboardResponse>(`/api/dashboard?period=${period}`);
   },
@@ -330,6 +416,19 @@ export const api = {
     };
   }) {
     return request<{ farmer: Omit<ApiFarmer, "fields">; field: ApiField }>("/api/farmers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createField(payload: {
+    farmer_id?: number;
+    acres: number;
+    crop: string;
+    location_note?: string | null;
+  }) {
+    return request<{ field: ApiField }>("/api/fields", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -436,6 +535,242 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+    });
+  },
+
+  updateBooking(
+    bookingId: number,
+    payload: { status?: string; start_time?: string; end_time?: string; priority_note?: string | null }
+  ) {
+    return request<{ booking: ApiBooking }>(`/api/bookings/${bookingId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  rainShiftVillage(village: string, shift_days: number) {
+    return request<{ village: string; shift_days: number; shifted_count: number }>(
+      "/api/bookings/rain-shift",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ village, shift_days }),
+      }
+    );
+  },
+
+  getTools() {
+    return request<{
+      tools: ApiMachine[];
+      checkouts: {
+        id: number;
+        machine_id: number;
+        machine_name: string;
+        farmer_id: number;
+        farmer_name: string;
+        farmer_phone: string;
+        farmer_village: string;
+        checkout_date: string;
+        due_date: string | null;
+        return_date: string | null;
+        daily_rate: number;
+        deposit: number;
+        condition_out: string | null;
+        condition_in: string | null;
+        damage_charge: number;
+        late_fee: number;
+        refund_amount: number | null;
+        overdue_days: number;
+        status: "out" | "returned";
+      }[];
+    }>("/api/tools");
+  },
+
+  checkoutTool(payload: {
+    machine_id: number;
+    farmer_id: number;
+    due_date: string;
+    condition_out: string;
+    deposit?: number;
+  }) {
+    return request<{ checkout: Record<string, unknown> }>("/api/tools/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  returnTool(
+    checkoutId: number,
+    payload: { condition_in: string; damage_charge: number; return_date?: string }
+  ) {
+    return request<{
+      late_days: number;
+      late_fee: number;
+      damage_charge: number;
+      refund_amount: number;
+    }>(`/api/tools/${checkoutId}/return`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMaintenance() {
+    return request<{
+      tickets: {
+        id: number;
+        machine_id: number;
+        machine_name: string;
+        machine_type: string;
+        service_date: string;
+        description: string;
+        cost: number;
+        status: "open" | "done";
+      }[];
+      machines: {
+        id: number;
+        name: string;
+        type: string;
+        status: string;
+        engine_hours: number;
+        service_due: boolean;
+        next_service_at: number;
+      }[];
+      spare_parts: {
+        id: number;
+        name: string;
+        machine_type: string | null;
+        quantity: number;
+        min_stock: number;
+        unit_cost: number;
+      }[];
+      service_interval_hours: number;
+    }>("/api/maintenance");
+  },
+
+  createMaintenance(payload: {
+    machine_id: number;
+    description: string;
+    cost: number;
+    service_date?: string;
+  }) {
+    return request<{
+      ticket: Record<string, unknown>;
+      waiting_farmers: {
+        booking_id: number;
+        farmer_name: string;
+        phone: string;
+        village: string;
+        start_time: string;
+      }[];
+    }>("/api/maintenance", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  completeMaintenance(ticketId: number) {
+    return request<{ ticket: Record<string, unknown> }>(`/api/maintenance/${ticketId}/complete`, {
+      method: "POST",
+    });
+  },
+
+  addSparePart(payload: {
+    name: string;
+    machine_type?: string;
+    quantity: number;
+    min_stock: number;
+    unit_cost: number;
+  }) {
+    return request<{ part: Record<string, unknown> }>("/api/spare-parts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  restockSparePart(partId: number, quantity: number) {
+    return request<{ part: Record<string, unknown> }>(`/api/spare-parts/${partId}/restock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quantity }),
+    });
+  },
+
+  getSubsidies() {
+    return request<{
+      subsidies: {
+        id: number;
+        machine_id: number | null;
+        machine_name: string | null;
+        scheme: string;
+        eligible_amount: number;
+        disbursed_amount: number;
+        stage: "Applied" | "Verified" | "Disbursed";
+        bank_ref: string | null;
+        notes: string | null;
+      }[];
+    }>("/api/subsidies");
+  },
+
+  createSubsidy(payload: {
+    machine_id?: number | null;
+    scheme: string;
+    eligible_amount: number;
+    disbursed_amount?: number;
+    bank_ref?: string;
+  }) {
+    return request<{ subsidy: Record<string, unknown> }>("/api/subsidies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateSubsidy(subsidyId: number, payload: { stage: "Applied" | "Verified" | "Disbursed"; disbursed_amount?: number }) {
+    return request<{ subsidy: Record<string, unknown> }>(`/api/subsidies/${subsidyId}/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getEmis() {
+    return request<{
+      emis: {
+        id: number;
+        machine_id: number;
+        machine_name: string;
+        lender: string;
+        monthly_amount: number;
+        due_day: number;
+        total_months: number;
+        paid_months: number;
+        status: "active" | "closed";
+      }[];
+    }>("/api/emis");
+  },
+
+  createEmi(payload: {
+    machine_id: number;
+    lender: string;
+    monthly_amount: number;
+    due_day?: number;
+    total_months?: number;
+  }) {
+    return request<{ emi: Record<string, unknown> }>("/api/emis", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  payEmi(emiId: number) {
+    return request<{ emi: Record<string, unknown> }>(`/api/emis/${emiId}/pay`, {
+      method: "POST",
     });
   },
 };
