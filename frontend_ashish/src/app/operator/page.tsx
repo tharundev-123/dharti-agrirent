@@ -38,10 +38,11 @@ function getTodayIso(): string {
 function OperatorJobLogContent() {
   const searchParams = useSearchParams();
   const bookingParam = searchParams.get("booking");
-  const { state, notify } = useDharti();
+  const { state, authUser, notify } = useDharti();
   const lang = state.language;
 
   const [bookings, setBookings] = useState<ApiBooking[]>([]);
+  const [completedBookings, setCompletedBookings] = useState<ApiBooking[]>([]);
   const [operators, setOperators] = useState<ApiOperator[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -80,14 +81,19 @@ function OperatorJobLogContent() {
     setLoading(true);
     setLoadError(null);
     try {
+      const isOperator = authUser?.role === "operator";
       const [bookingsRes, operatorsRes] = await Promise.all([
         api.getBookings(),
-        api.getOperators(true),
+        isOperator ? Promise.resolve({ operators: [] }) : api.getOperators(true),
       ]);
       const openBookings = bookingsRes.bookings.filter(
         (b) => b.status !== "completed" && b.status !== "cancelled"
       );
+      const doneBookings = bookingsRes.bookings.filter(
+        (b) => b.status === "completed"
+      );
       setBookings(openBookings);
+      setCompletedBookings(doneBookings);
       setOperators(operatorsRes.operators);
 
       const paramId = bookingParam ? Number(bookingParam) : NaN;
@@ -99,6 +105,8 @@ function OperatorJobLogContent() {
         setOperatorId(
           chosen.operator_id
             ? String(chosen.operator_id)
+            : isOperator && authUser?.operator_id
+            ? String(authUser.operator_id)
             : operatorsRes.operators[0]
             ? String(operatorsRes.operators[0].id)
             : ""
@@ -111,7 +119,7 @@ function OperatorJobLogContent() {
     } finally {
       setLoading(false);
     }
-  }, [bookingParam]);
+  }, [bookingParam, authUser]);
 
   useEffect(() => {
     fetchData();
@@ -262,21 +270,39 @@ function OperatorJobLogContent() {
       return;
     }
 
+    const startVal = Number(startMeter);
+    const endVal = Number(endMeter);
+    if (
+      !startMeter.trim() ||
+      !endMeter.trim() ||
+      !Number.isFinite(startVal) ||
+      !Number.isFinite(endVal) ||
+      startVal < 0 ||
+      endVal <= startVal
+    ) {
+      const msg = tr(
+        lang,
+        "Enter valid Start and End Hour Meter readings (End must be greater than Start).",
+        "सही प्रारंभिक और अंतिम आवर मीटर रीडिंग दर्ज करें (अंतिम मान प्रारंभिक से बड़ा होना चाहिए)।"
+      );
+      setSubmitError(msg);
+      notify(msg, "warning");
+      return;
+    }
+
     const fd = new FormData();
     fd.append("work_date", workDate);
     if (operatorId) fd.append("operator_id", operatorId);
     if (notes.trim()) fd.append("notes", notes.trim());
+    // Required for every job with an operator (including acre and day jobs)
+    fd.append("start_hour_meter", startMeter);
+    fd.append("end_hour_meter", endMeter);
+    fd.append("farmer_confirmed", farmerConfirms ? "1" : "0");
 
     if (selectedBooking.machine_unit === "hour") {
-      fd.append("start_hour_meter", startMeter);
-      fd.append("end_hour_meter", endMeter);
       if (acresCovered.trim()) fd.append("acres_covered", acresCovered);
     } else if (selectedBooking.machine_unit === "acre") {
       fd.append("acres_covered", acresCovered);
-      if (startMeter.trim() && endMeter.trim()) {
-        fd.append("start_hour_meter", startMeter);
-        fd.append("end_hour_meter", endMeter);
-      }
     } else {
       fd.append("days", daysUsed || "1");
       if (acresCovered.trim()) fd.append("acres_covered", acresCovered);
@@ -396,14 +422,24 @@ function OperatorJobLogContent() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/billing?bill=${result.bill.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#123B2A] text-white text-xs font-semibold"
-            >
-              <ReceiptIndianRupee className="w-4 h-4 text-[#B7F34A]" />
-              {tr(lang, `View Bill #${result.bill.id} & Collect Payment`, `बिल #${result.bill.id} देखें`)}
-            </Link>
+          <div className="flex flex-wrap gap-2 items-center">
+            {authUser?.role === "admin" ? (
+              <Link
+                href={`/billing?bill=${result.bill.id}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#123B2A] text-white text-xs font-semibold"
+              >
+                <ReceiptIndianRupee className="w-4 h-4 text-[#B7F34A]" />
+                {tr(lang, `View Bill #${result.bill.id} & Collect Payment`, `बिल #${result.bill.id} देखें`)}
+              </Link>
+            ) : (
+              <span className="text-xs font-semibold text-[#0D3727]">
+                {tr(
+                  lang,
+                  `Bill #${result.bill.id} (${formatINR(result.bill.amount)}) was sent to the Admin & Farmer.`,
+                  `बिल #${result.bill.id} (${formatINR(result.bill.amount)}) एडमिन और किसान को भेज दिया गया है।`
+                )}
+              </span>
+            )}
             {loggedMeta && loggedMeta.machineType.toLowerCase().includes("harvester") && (
               <Link
                 href={`/bookings?farmer=${loggedMeta.farmerId}&field=${loggedMeta.fieldId}&machine_type=straw_reaper`}
@@ -507,24 +543,31 @@ function OperatorJobLogContent() {
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-[#414844]">
-                        {selectedBooking.operator_id
+                        {selectedBooking.operator_id || authUser?.role === "operator"
                           ? tr(lang, "Operator", "ऑपरेटर")
                           : tr(lang, "Operator * (required for log)", "ऑपरेटर * (लॉग के लिए अनिवार्य)")}
                       </label>
-                      <select
-                        value={operatorId}
-                        onChange={(e) => setOperatorId(e.target.value)}
-                        className="w-full h-10 mt-1 px-3 rounded-xl border border-[#C1C8C2] text-sm bg-white"
-                      >
-                        <option value="">
-                          {tr(lang, "Select operator...", "ऑपरेटर चुनें...")}
-                        </option>
-                        {operators.map((op) => (
-                          <option key={op.id} value={String(op.id)}>
-                            #{op.id} {op.name} ({op.phone})
+                      {authUser?.role === "operator" ? (
+                        <div className="w-full h-10 mt-1 px-3 rounded-xl border border-[#B7DFC5] bg-[#E4F5E9] text-sm font-semibold text-[#0D3727] flex items-center">
+                          {authUser.name}
+                          {authUser.operator_id ? ` (Operator #${authUser.operator_id})` : ""}
+                        </div>
+                      ) : (
+                        <select
+                          value={operatorId}
+                          onChange={(e) => setOperatorId(e.target.value)}
+                          className="w-full h-10 mt-1 px-3 rounded-xl border border-[#C1C8C2] text-sm bg-white"
+                        >
+                          <option value="">
+                            {tr(lang, "Select operator...", "ऑपरेटर चुनें...")}
                           </option>
-                        ))}
-                      </select>
+                          {operators.map((op) => (
+                            <option key={op.id} value={String(op.id)}>
+                              #{op.id} {op.name} ({op.phone})
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   </div>
 
@@ -532,8 +575,7 @@ function OperatorJobLogContent() {
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div className="p-3.5 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5]">
                       <label className="text-[11px] font-semibold text-[#414844]">
-                        {tr(lang, "Start Hour Meter", "प्रारंभिक आवर मीटर")}
-                        {selectedBooking.machine_unit === "hour" ? " *" : ""}
+                        {tr(lang, "Start Hour Meter *", "प्रारंभिक आवर मीटर *")}
                       </label>
                       <input
                         type="number"
@@ -541,14 +583,13 @@ function OperatorJobLogContent() {
                         min="0"
                         value={startMeter}
                         onChange={(e) => setStartMeter(e.target.value)}
-                        required={selectedBooking.machine_unit === "hour"}
+                        required
                         className="w-full bg-transparent font-display font-bold text-xl text-[#101C2C] tabular-nums focus:outline-none mt-0.5"
                       />
                     </div>
                     <div className="p-3.5 rounded-xl bg-[#F5F8F2] border border-[#E4EBE5]">
                       <label className="text-[11px] font-semibold text-[#414844]">
-                        {tr(lang, "End Hour Meter", "अंतिम आवर मीटर")}
-                        {selectedBooking.machine_unit === "hour" ? " *" : ""}
+                        {tr(lang, "End Hour Meter *", "अंतिम आवर मीटर *")}
                       </label>
                       <input
                         type="number"
@@ -556,7 +597,7 @@ function OperatorJobLogContent() {
                         min="0"
                         value={endMeter}
                         onChange={(e) => setEndMeter(e.target.value)}
-                        required={selectedBooking.machine_unit === "hour"}
+                        required
                         className="w-full bg-transparent font-display font-bold text-xl text-[#123B2A] tabular-nums focus:outline-none mt-0.5"
                       />
                     </div>
@@ -879,6 +920,63 @@ function OperatorJobLogContent() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Completed Jobs History (scoped to operator by backend) */}
+      <div className="dharti-card p-5 mt-5">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display font-bold text-base text-[#101C2C]">
+            {tr(lang, "Completed Jobs History", "पूर्ण कार्यों का इतिहास")} ({completedBookings.length})
+          </h2>
+        </div>
+        {completedBookings.length === 0 ? (
+          <p className="text-xs text-[#414844]">
+            {tr(lang, "No completed jobs yet.", "अभी कोई पूर्ण कार्य नहीं है।")}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-[#E4EBE5] text-left text-[#414844]">
+                  <th className="py-2 px-3">{tr(lang, "Booking", "बुकिंग")}</th>
+                  <th className="py-2 px-3">{tr(lang, "Farmer", "किसान")}</th>
+                  <th className="py-2 px-3">{tr(lang, "Field", "खेत")}</th>
+                  <th className="py-2 px-3">{tr(lang, "Machine", "मशीन")}</th>
+                  <th className="py-2 px-3">{tr(lang, "Time", "समय")}</th>
+                  <th className="py-2 px-3">{tr(lang, "Status", "स्थिति")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF2EF]">
+                {completedBookings.map((b) => (
+                  <tr key={b.id} className="hover:bg-[#F9FBF9]">
+                    <td className="py-2.5 px-3 font-semibold text-[#101C2C]">#{b.id}</td>
+                    <td className="py-2.5 px-3">
+                      <div className="font-medium text-[#101C2C]">{b.farmer_name}</div>
+                      <div className="text-[10px] text-[#717973]">{b.farmer_village}</div>
+                    </td>
+                    <td className="py-2.5 px-3">
+                      {b.field_acres} ac • {b.field_crop}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <div>{b.machine_name}</div>
+                      <div className="text-[10px] text-[#717973]">
+                        {formatINR(b.machine_rate)}/{b.machine_unit}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {formatDateTimeShort(b.start_time)}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <StatusBadge tone="emerald">
+                        {formatBookingStatusLabel(b.status, lang)}
+                      </StatusBadge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </AppShell>
   );
