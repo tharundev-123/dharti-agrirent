@@ -307,10 +307,16 @@ export default function LandingPage() {
               </button>
             </div>
             <Link
-              href="/dashboard"
+              href="/login"
+              className="hidden sm:inline-flex items-center h-9 px-4 rounded-full btn-dharti-glass text-xs font-semibold"
+            >
+              {tr(lang, "Sign In", "लॉगिन")}
+            </Link>
+            <Link
+              href="/register"
               className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full btn-dharti-primary text-xs font-semibold"
             >
-              {tr(lang, "Open Dashboard", "डैशबोर्ड खोलें")}
+              {tr(lang, "Farmer Register", "किसान रजिस्टर")}
               <ArrowRight className="w-3.5 h-3.5 text-[#B7F34A]" />
             </Link>
           </div>
@@ -711,11 +717,17 @@ export default function LandingPage() {
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
-              href="/dashboard"
+              href="/register"
               className="inline-flex items-center gap-2 h-12 px-7 rounded-2xl btn-dharti-lime text-sm font-bold"
             >
-              {tr(lang, "Open Dashboard", "डैशबोर्ड खोलें")}
+              {tr(lang, "Farmer Register", "किसान रजिस्टर")}
               <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 h-12 px-6 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold backdrop-blur-xs transition-all"
+            >
+              {tr(lang, "Sign In", "लॉगिन")}
             </Link>
           </div>
         </div>

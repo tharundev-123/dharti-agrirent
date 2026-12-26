@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { api, ApiAuthUser } from "@/lib/api";
 import { INITIAL_STATE } from "@/lib/seed";
 import {
   Booking,
@@ -29,6 +30,11 @@ interface ToastMessage {
 
 interface DhartiContextValue {
   state: DhartiState;
+  authUser: ApiAuthUser | null;
+  authLoaded: boolean;
+  setAuthUser: (user: ApiAuthUser | null) => void;
+  refreshAuth: () => Promise<ApiAuthUser | null>;
+  serverLogout: () => Promise<void>;
   toasts: ToastMessage[];
   dismissToast: (id: string) => void;
   notify: (text: string, type?: ToastMessage["type"]) => void;
@@ -90,8 +96,36 @@ function timeToMins(time: string): number {
 
 export function DhartiProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<DhartiState>(INITIAL_STATE);
+  const [authUser, setAuthUser] = useState<ApiAuthUser | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const refreshAuth = async (): Promise<ApiAuthUser | null> => {
+    try {
+      const res = await api.getMe();
+      setAuthUser(res.user);
+      return res.user;
+    } catch {
+      setAuthUser(null);
+      return null;
+    } finally {
+      setAuthLoaded(true);
+    }
+  };
+
+  useEffect(() => {
+    refreshAuth();
+  }, []);
+
+  const serverLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // ignore network error
+    }
+    setAuthUser(null);
+  };
 
   useEffect(() => {
     try {
@@ -725,6 +759,11 @@ export function DhartiProvider({ children }: { children: React.ReactNode }) {
     <DhartiContext.Provider
       value={{
         state,
+        authUser,
+        authLoaded,
+        setAuthUser,
+        refreshAuth,
+        serverLogout,
         toasts,
         dismissToast,
         notify,
