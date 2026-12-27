@@ -366,8 +366,8 @@ def approve_user(user_id):
                     return jsonify({"error": "That operator record is already linked to another approved user."}), 409
                 operator_id = requested_operator_id
                 cur.execute(
-                    "UPDATE operators SET phone = ? WHERE id = ?",
-                    (row["phone"], operator_id),
+                    "UPDATE operators SET name = COALESCE(?, name), phone = ? WHERE id = ?",
+                    (row["display_name"], row["phone"], operator_id),
                 )
             elif operator_id is None:
                 # Create a new operator record if admin did not select an existing one

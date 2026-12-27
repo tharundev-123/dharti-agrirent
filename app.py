@@ -164,22 +164,25 @@ def api_dashboard():
     dues_by_village = [dict(row) for row in village_rows]
     total_dues = round(sum(row["dues"] for row in dues_by_village), 2)
 
-    # 3. Operator hours and pay (total job_logs.hours_used * OPERATOR_HOURLY_RATE)
+    # 3. Operator hours and pay (only linked operators or operators with jobs logged)
     operator_rows = conn.execute(
         """
         SELECT
             o.id,
-            o.name,
+            COALESCE(u.display_name, o.name) AS name,
             o.phone,
             o.active,
             COALESCE(SUM(jl.hours_used), 0) AS total_hours,
             COUNT(jl.id) AS total_jobs,
             SUM(CASE WHEN jl.id IS NOT NULL AND COALESCE(jl.hours_used, 0) <= 0 THEN 1 ELSE 0 END) AS zero_hour_jobs
         FROM operators o
+        LEFT JOIN users u
+            ON u.operator_id = o.id AND u.status = 'approved'
         LEFT JOIN job_logs jl
             ON jl.operator_id = o.id
             AND jl.work_date BETWEEN ? AND ?
         GROUP BY o.id
+        HAVING u.id IS NOT NULL OR COUNT(jl.id) > 0
         ORDER BY total_hours DESC, o.id ASC
         """,
         (start_date, end_date),

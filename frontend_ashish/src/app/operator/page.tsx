@@ -92,6 +92,7 @@ function OperatorJobLogContent() {
       const doneBookings = bookingsRes.bookings.filter(
         (b) => b.status === "completed"
       );
+      const realOps = operatorsRes.operators.filter((o) => o.phone && o.phone.trim() !== "");
       setBookings(openBookings);
       setCompletedBookings(doneBookings);
       setOperators(operatorsRes.operators);
@@ -107,8 +108,8 @@ function OperatorJobLogContent() {
             ? String(chosen.operator_id)
             : isOperator && authUser?.operator_id
             ? String(authUser.operator_id)
-            : operatorsRes.operators[0]
-            ? String(operatorsRes.operators[0].id)
+            : realOps[0]
+            ? String(realOps[0].id)
             : ""
         );
       }
@@ -213,8 +214,8 @@ function OperatorJobLogContent() {
       setOperatorId(
         b.operator_id
           ? String(b.operator_id)
-          : operators[0]
-          ? String(operators[0].id)
+          : operators.find((o) => o.phone && o.phone.trim() !== "")
+          ? String(operators.find((o) => o.phone && o.phone.trim() !== "")!.id)
           : ""
       );
     }
@@ -561,7 +562,9 @@ function OperatorJobLogContent() {
                           <option value="">
                             {tr(lang, "Select operator...", "ऑपरेटर चुनें...")}
                           </option>
-                          {operators.map((op) => (
+                          {operators
+                            .filter((op) => op.phone && op.phone.trim() !== "")
+                            .map((op) => (
                             <option key={op.id} value={String(op.id)}>
                               #{op.id} {op.name} ({op.phone})
                             </option>

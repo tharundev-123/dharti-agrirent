@@ -171,8 +171,8 @@ function BookingsContent() {
         return firstIdle?.id ?? null;
       });
       setOperatorId((prev) => {
-        if (prev && operatorsRes.operators.some((o) => String(o.id) === prev)) return prev;
-        const firstActive = operatorsRes.operators.find((o) => o.active === 1);
+        if (prev && operatorsRes.operators.some((o) => String(o.id) === prev && o.phone && o.phone.trim() !== "")) return prev;
+        const firstActive = operatorsRes.operators.find((o) => o.active === 1 && o.phone && o.phone.trim() !== "");
         return firstActive ? String(firstActive.id) : "";
       });
     } catch (err) {
@@ -1007,7 +1007,9 @@ function BookingsContent() {
                             {tr(lang, "No operator (self pickup tool)", "कोई ऑपरेटर नहीं (स्वयं ले जाएं)")}
                           </option>
                         )}
-                        {operators.map((op) => (
+                        {operators
+                          .filter((op) => op.phone && op.phone.trim() !== "")
+                          .map((op) => (
                           <option key={op.id} value={String(op.id)} disabled={!op.active}>
                             #{op.id} {op.name} ({op.phone}) —{" "}
                             {op.active
